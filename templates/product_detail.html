@@ -1,6 +1,349 @@
 {% extends 'base.html' %}
 {% load static store_extras %}
-{% block title %}{{ product.name }} — DaniyouStuff.co{% endblock %}
+{% block title %}{{ product.name }} — DaniyouStuff{% endblock %}
+
+{% block head %}
+<style>
+.detail-page {
+  padding: 20px 5.5% 60px;
+  background: var(--paper);
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 14px;
+}
+.breadcrumb a { color: var(--muted); transition: color .2s; }
+.breadcrumb a:hover { color: var(--brown); }
+.breadcrumb__sep { color: var(--line); }
+
+.detail-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 36px;
+  align-items: start;
+}
+.detail-gallery {
+  position: sticky;
+  top: 96px;
+}
+.detail-main-img {
+  width: 100% !important;
+  max-width: 320px !important;
+  aspect-ratio: 1 / 1 !important;
+  margin: 0 0 10px 0 !important;
+  border-radius: 12px !important;
+  overflow: hidden !important;
+  background: var(--cream) !important;
+  border: 1px solid var(--line) !important;
+  box-shadow: 0 8px 30px rgba(116, 86, 56, 0.08) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  position: relative !important;
+}
+.detail-main-img img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: center 25% !important;
+  display: block !important;
+  transition: opacity 0.2s ease !important;
+}
+.detail-thumbs {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  max-width: 320px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.detail-thumb {
+  width: 56px;
+  height: 56px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--cream);
+  cursor: pointer;
+  opacity: .6;
+  transition: .2s;
+  flex-shrink: 0;
+}
+.detail-thumb:hover, .detail-thumb.active {
+  opacity: 1;
+  border-color: var(--brown);
+  transform: translateY(-2px);
+}
+.detail-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ─── TEKS KUSTOMISASI LANGSUNG DI ATAS PERMUKAAN PAPAN (BUKAN BOX TEXT) ─── */
+.board-live-overlay {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 82%;
+  max-width: 250px;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  text-align: center;
+  pointer-events: none;
+  z-index: 5;
+  transition: opacity 0.2s ease;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.board-preview-ucapan {
+  font-family: 'Great Vibes', 'Playfair Display', cursive, Georgia, serif;
+  font-size: 26px;
+  font-weight: 400;
+  color: #1a120b;
+  line-height: 1.15;
+  margin-bottom: 2px;
+  text-shadow: 0 1px 3px rgba(255, 255, 255, 0.85), 0 0 8px rgba(255, 255, 255, 0.7);
+  word-break: break-word;
+}
+
+.board-preview-nama {
+  font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: #1a120b;
+  line-height: 1.2;
+  letter-spacing: 0.015em;
+  text-shadow: 0 1px 3px rgba(255, 255, 255, 0.85), 0 0 8px rgba(255, 255, 255, 0.7);
+  word-break: break-word;
+}
+
+.board-preview-tanggal {
+  font-family: var(--sans);
+  font-size: 9.5px;
+  font-weight: 600;
+  color: #3e2e1e;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-top: 4px;
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.9), 0 0 6px rgba(255, 255, 255, 0.7);
+}
+
+.detail-info__cat {
+  font-size: 10px;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  color: var(--brown);
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.detail-info__name {
+  font-family: var(--serif);
+  font-size: clamp(30px, 4vw, 42px);
+  color: var(--ink);
+  line-height: 1.1;
+  margin: 0 0 16px;
+}
+.detail-info__price-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.detail-info__price {
+  font-family: var(--serif);
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--brown);
+}
+.detail-info__period {
+  font-size: 12px;
+  color: var(--muted);
+}
+.detail-info__desc {
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--muted);
+  margin-bottom: 24px;
+}
+
+.detail-variant-group {
+  margin-bottom: 20px;
+}
+.detail-variant-label {
+  font-size: 11px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 8px;
+}
+.detail-variant-label span {
+  font-weight: 400;
+  color: var(--muted);
+  text-transform: none;
+}
+.variant-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.variant-btn {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 11px;
+  transition: .2s;
+}
+.variant-btn:hover {
+  border-color: var(--brown);
+}
+.variant-btn.selected {
+  background: var(--ink);
+  color: white;
+  border-color: var(--ink);
+}
+
+.detail-custom {
+  background: var(--cream);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 24px;
+  margin: 28px 0;
+}
+.detail-custom-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--serif);
+  font-size: 16px;
+  color: var(--ink);
+  margin-bottom: 16px;
+}
+.detail-custom .form-group {
+  margin-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.detail-custom .form-label {
+  font-size: 10px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 500;
+}
+.detail-custom .form-control {
+  border: 1px solid var(--line);
+  background: white;
+  padding: 10px 14px;
+  border-radius: 4px;
+  font-size: 12px;
+  color: var(--ink);
+  outline: none;
+}
+.detail-custom .form-control:focus {
+  border-color: var(--brown);
+}
+.input-error {
+  border-color: #d9534f !important;
+  background: #fff8f8 !important;
+}
+
+.detail-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 30px;
+}
+.btn-beli-qris {
+  flex: 1 1 220px;
+  justify-content: center;
+  background: var(--brown) !important;
+  color: #ffffff !important;
+  border: 1px solid var(--brown) !important;
+  padding: 14px 22px !important;
+  border-radius: 6px !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: .08em !important;
+  box-shadow: 0 6px 20px rgba(116,86,56,0.3) !important;
+  transition: all 0.25s ease !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  cursor: pointer !important;
+  text-decoration: none !important;
+}
+.btn-beli-qris:hover {
+  background: #5c422c !important;
+  border-color: #5c422c !important;
+  transform: translateY(-2px) !important;
+  box-shadow: 0 8px 24px rgba(116,86,56,0.4) !important;
+}
+.btn-beli-qris svg {
+  stroke: #ffffff !important;
+}
+
+.detail-features {
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+}
+.detail-features__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+.detail-feature {
+  font-size: 12px;
+  color: var(--ink);
+  padding: 4px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.detail-feature:before {
+  content: "✦";
+  color: var(--brown);
+  font-size: 10px;
+}
+
+@media(max-width: 860px) {
+  .detail-layout {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+  .detail-gallery {
+    position: static;
+  }
+}
+</style>
+{% endblock %}
 
 {% block content %}
 <div class="detail-page">
@@ -21,11 +364,19 @@
   <div class="detail-gallery">
     <div class="detail-main-img" id="mainImgWrap">
       <img id="mainImg" src="{% product_img product %}" alt="{{ product.name }}">
+      <!-- Teks Kustomisasi Langsung di Permukaan Papan Akrilik (Aktif jika Mode Edit Tulisan diaktifkan di Admin) -->
+      {% if web_settings.customization_mode_active and product.allow_text_preview %}
+      <div class="board-live-overlay" id="boardLiveOverlay" style="display:none;">
+        <div class="board-preview-ucapan" id="livePreviewUcapan" style="display:none;"></div>
+        <div class="board-preview-nama" id="livePreviewNama" style="display:none;"></div>
+        <div class="board-preview-tanggal" id="livePreviewTanggal" style="display:none;"></div>
+      </div>
+      {% endif %}
     </div>
     <div class="detail-thumbs">
       {% for img in product.images %}
-      <div class="detail-thumb {% if forloop.first %}active{% endif %}" onclick="changeImg('{% img_static img %}', this)">
-        <img src="{% img_static img %}" alt="{{ product.name }} {{ forloop.counter }}" loading="lazy">
+      <div class="detail-thumb {% if forloop.first %}active{% endif %}" onclick="window.changeImg('{{ img }}', this)">
+        <img src="{{ img }}" alt="{{ product.name }} {{ forloop.counter }}" loading="lazy">
       </div>
       {% endfor %}
     </div>
@@ -40,59 +391,115 @@
       <div class="detail-info__period">/sewa</div>
     </div>
     <div class="detail-info__stock">
-      {% if product.available %}
+      {% if product.available and product.stock > 0 %}
       <span class="badge badge-available">✓ Tersedia ({{ product.stock }} unit)</span>
       {% else %}
-      <span class="badge badge-unavailable">✕ Tidak Tersedia</span>
+      <span class="badge badge-unavailable">✕ Tidak Tersedia / Nonaktif</span>
       {% endif %}
     </div>
-    <div class="stars" style="margin-bottom:16px">⭐⭐⭐⭐⭐ <span style="color:#888;font-size:0.8rem">(5.0 · 47 ulasan)</span></div>
-    <p class="detail-info__desc">{{ product.description }}</p>
+    <div class="stars" style="margin-bottom:10px">⭐⭐⭐⭐⭐ <span style="color:#888;font-size:0.8rem">(5.0 · 47 ulasan)</span></div>
+    <p class="detail-info__desc" style="margin-bottom:16px;">{{ product.description }}</p>
 
-    <!-- Variants -->
-    <div class="detail-variants">
-      {% for key, values in product.variants.items %}
-      {% if key == 'model' %}
-      <div class="detail-variant-group">
-        <div class="detail-variant-label">Model <span>(pilih satu)</span></div>
-        <div class="variant-options">
-          {% for m in values %}
-          <button class="variant-btn" onclick="selectModel(this, {{ m.price }})" data-price="{{ m.price }}">
-            {{ m.name }} — {{ m.price|format_price }}
-          </button>
+    <!-- Pilihan Bentuk Papan & Palet Warna (Langsung merubah tampilan gambar secara real-time) -->
+    <div style="background:var(--cream);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:18px;">
+      <!-- Pilihan Bentuk Papan -->
+      <div style="margin-bottom:16px;">
+        <div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:600;color:var(--ink);margin-bottom:8px;display:flex;justify-content:space-between;">
+          <span>Pilihan Bentuk Papan {% if not web_settings.customization_mode_active or not product.allow_text_preview %}<span style="font-size:9.5px;color:var(--muted);text-transform:none;font-weight:500;">(Contoh Model)</span>{% endif %}</span>
+          <span id="selectedShapeLabel" style="color:var(--brown);font-weight:700;">{{ product.name }}</span>
+        </div>
+        <div class="variant-options" id="detailBoardTypeOptions">
+          {% for btype in product.board_types %}
+            <button type="button"
+              class="variant-btn detail-board-btn {% if product.shape == 'round' and 'bulat' in btype|lower %}selected{% elif product.shape == 'dome' or product.shape == 'arch' %}{% if 'kubah' in btype|lower %}selected{% endif %}{% elif product.shape == 'rect' or product.shape == 'large' %}{% if 'persegi' in btype|lower or 'besar' in btype|lower %}selected{% endif %}{% elif product.shape == 'box' or product.shape == 'flowerbox' %}{% if 'flowerbox' in btype|lower or 'box' in btype|lower %}selected{% endif %}{% endif %}"
+              data-board-type="{{ btype }}"
+              onclick="window.selectDetailBoardType('{{ btype|escapejs }}', this)">{{ btype }}</button>
           {% endfor %}
         </div>
       </div>
-      {% else %}
+
+      <!-- Pilihan Palet Warna Dekorasi -->
+      <div>
+        <div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:600;color:var(--ink);margin-bottom:8px;display:flex;justify-content:space-between;">
+          <span>Pilihan Warna Bunga {% if not web_settings.customization_mode_active or not product.allow_text_preview %}<span style="font-size:9.5px;color:var(--muted);text-transform:none;font-weight:500;">(Contoh Warna)</span>{% endif %}</span>
+          <span id="selectedColorLabel" style="color:var(--brown);font-weight:700;">Ivory Cream</span>
+        </div>
+        <div class="color-swatches" style="gap:10px;">
+          <button type="button" class="color-dot active" style="width:26px;height:26px;background:#e8dfd1;border-color:#c7b9a5;" onclick="window.selectDetailColor('Ivory Cream', '#e8dfd1', this)" title="Ivory Cream"></button>
+          <button type="button" class="color-dot" style="width:26px;height:26px;background:#d49b8a;" onclick="window.selectDetailColor('Terracotta Red', '#d49b8a', this)" title="Terracotta Red"></button>
+          <button type="button" class="color-dot" style="width:26px;height:26px;background:#e8b4b8;" onclick="window.selectDetailColor('Blush Pink', '#e8b4b8', this)" title="Blush Pink"></button>
+          <button type="button" class="color-dot" style="width:26px;height:26px;background:#98a886;" onclick="window.selectDetailColor('Sage Green', '#98a886', this)" title="Sage Green"></button>
+          <button type="button" class="color-dot" style="width:26px;height:26px;background:#3d5a80;" onclick="window.selectDetailColor('Classic Navy', '#3d5a80', this)" title="Classic Navy"></button>
+          <button type="button" class="color-dot" style="width:26px;height:26px;background:#b399d4;" onclick="window.selectDetailColor('Lilac Lavender', '#b399d4', this)" title="Lilac Lavender"></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Variants dari Database jika ada -->
+    {% if product.variants %}
+    <div class="detail-variants" style="margin-bottom:20px;">
+      {% for key, values in product.variants.items %}
       <div class="detail-variant-group">
         <div class="detail-variant-label">{{ key|replace_underscore|title }} <span>(pilih satu)</span></div>
-        <div class="variant-options" id="variant-{{ forloop.counter }}">
+        <div class="variant-options">
           {% for v in values %}
-          <button class="variant-btn" onclick="selectVariant(this, '{{ key }}', '{{ v }}')">{{ v }}</button>
+            {% if v.price %}
+              <button type="button" class="variant-btn" onclick="selectModelVariant(this, '{{ key|escapejs }}', '{{ v.name|escapejs }}', {{ v.price }})">{{ v.name }} — {{ v.price|format_price }}</button>
+            {% else %}
+              <button type="button" class="variant-btn" onclick="selectVariant(this, '{{ key|escapejs }}', '{{ v|escapejs }}')">{{ v }}</button>
+            {% endif %}
           {% endfor %}
         </div>
       </div>
-      {% endif %}
       {% endfor %}
     </div>
+    {% endif %}
 
     <!-- Custom text fields -->
     <div class="detail-custom" id="kustomisasi">
+      <!-- Banner jika datang dari tombol 'Beli' -->
+      <div id="buyStepBanner" style="display:none;background:#fef7ea;border:1px solid var(--brown);border-radius:8px;padding:12px 16px;margin-bottom:18px;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="font-size:22px;">✍️</span>
+          <div>
+            <strong style="color:var(--ink);font-size:13px;display:block;">Lengkapi Teks &amp; Ucapan Terlebih Dahulu:</strong>
+            <span style="color:var(--muted);font-size:12px;">Silakan masukkan nama dan ucapan di bawah ini, lalu klik <em>Sewa &amp; Bayar Langsung</em> untuk checkout.</span>
+          </div>
+        </div>
+      </div>
+
+      {% if not web_settings.customization_mode_active or not product.allow_text_preview %}
+      <!-- Notice jika Mode Edit Tulisan sedang Nonaktif di Admin Panel -->
+      <div style="background:#fffcf7;border:1px solid #ebd9c8;border-left:4px solid var(--brown);padding:14px 18px;border-radius:8px;margin-bottom:18px;">
+        <div style="display:flex;align-items:flex-start;gap:12px;">
+          <span style="font-size:22px;line-height:1;">✍️</span>
+          <div style="font-size:12px;color:#4a3b2c;line-height:1.55;">
+            <strong style="color:var(--ink);display:block;margin-bottom:3px;font-size:13px;">Format Tulisan (Dikustomisasi oleh Tim Admin)</strong>
+            Pilihan model papan &amp; warna di atas adalah <strong>contoh referensi desain</strong>. Silakan isi nama/gelar, ucapan, dan tanggal acara yang Anda inginkan di bawah ini. Tim Admin DaniyouStuff yang akan menata tipografi dan tata letak tulisan secara estetik untuk pesanan Anda.
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
       <div class="detail-custom-title">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-        Kustomisasi Papan Akrilik
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        {% if web_settings.customization_mode_active and product.allow_text_preview %}
+          Kustomisasi Papan Akrilik (Live Preview Mandiri)
+        {% else %}
+          Isi Detail Tulisan Papan
+        {% endif %}
       </div>
       <div class="form-group">
-        <label class="form-label">Nama / Teks Utama <span style="color:var(--clr-error)">*</span></label>
-        <input type="text" class="form-control" id="customNama" placeholder="Contoh: Alyssa Putri, S.Ked" required oninput="this.classList.remove('input-error')">
+        <label class="form-label">Nama / Teks Utama pada Papan <span style="color:var(--clr-error)">*</span></label>
+        <input type="text" class="form-control" id="customNama" placeholder="Contoh: Alyssa Putri, S.Ked" required oninput="window.updateLiveCustomization(); this.classList.remove('input-error')">
       </div>
       <div class="form-group">
-        <label class="form-label">Ucapan / Keterangan <span style="color:var(--clr-error)">*</span></label>
-        <input type="text" class="form-control" id="customUcapan" placeholder="Contoh: Wisuda Sarjana 2024" required oninput="this.classList.remove('input-error')">
+        <label class="form-label">Ucapan / Keterangan Acara <span style="color:var(--clr-error)">*</span></label>
+        <input type="text" class="form-control" id="customUcapan" placeholder="Contoh: Congratulations on your Graduation!" required oninput="window.updateLiveCustomization(); this.classList.remove('input-error')">
       </div>
       <div class="form-group">
         <label class="form-label">Tanggal Acara <span style="color:var(--clr-error)">*</span></label>
-        <input type="date" class="form-control" id="customTanggal" required oninput="this.classList.remove('input-error')">
+        <input type="date" class="form-control" id="customTanggal" required oninput="window.updateLiveCustomization(); this.classList.remove('input-error')" onchange="window.updateLiveCustomization()">
       </div>
       <div class="form-group">
         <label class="form-label">Catatan Tambahan (Opsional)</label>
@@ -102,20 +509,20 @@
 
     <!-- Actions -->
     <div class="detail-actions">
-      <!-- Tombol Sewa & Checkout Langsung QRIS -->
-      <button type="button" class="btn btn-primary btn-lg" onclick="checkoutNow()" {% if not product.available %}disabled style="opacity:0.5;cursor:not-allowed"{% endif %} style="flex:1 1 200px;justify-content:center;background:linear-gradient(135deg, var(--clr-brown), var(--clr-brown-dark));box-shadow:0 4px 14px rgba(113,83,48,0.3);font-weight:600;">
+      <!-- Tombol Sewa & Bayar Langsung Midtrans QRIS -->
+      <button type="button" id="btnBeliDirect" class="btn btn-beli-qris" onclick="checkoutNow()" {% if not product.available or product.stock <= 0 %}disabled style="opacity:0.5;cursor:not-allowed;"{% endif %}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-        Sewa & Bayar QRIS Langsung
+        <span>Beli &amp; Bayar QRIS (Midtrans)</span>
       </button>
 
       <!-- Tombol Tambah ke Keranjang -->
-      <button type="button" class="btn btn-outline btn-lg" onclick="addToCart()" {% if not product.available %}disabled style="opacity:0.5;cursor:not-allowed"{% endif %} style="flex:1 1 150px;justify-content:center;">
+      <button type="button" class="btn btn-outline" onclick="addToCart()" {% if not product.available or product.stock <= 0 %}disabled{% endif %} style="flex:1 1 150px;justify-content:center;padding:14px 20px;font-weight:600;font-size:11px;{% if not product.available or product.stock <= 0 %}opacity:0.5;cursor:not-allowed;{% endif %}">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
         + Keranjang
       </button>
 
       <!-- Tombol Konsultasi ke Daniyou (WhatsApp) -->
-      <a href="#" onclick="orderProductWA(event)" class="btn btn-whatsapp btn-lg" style="flex:1 1 180px;justify-content:center;">
+      <a href="#" onclick="orderProductWA(event)" class="btn btn-whatsapp" style="flex:1 1 180px;justify-content:center;padding:14px 20px;font-weight:600;font-size:11px;">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
         Konsultasi ke Daniyou
       </a>
@@ -141,24 +548,51 @@
     <div class="text-center" style="margin-bottom:36px">
       <h2 class="section-title" style="font-size:1.6rem">Produk Lainnya</h2>
     </div>
-    <div class="related__grid">
+    <div class="product-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:24px;">
       {% for p in related %}
-      <div class="product-card">
-        <a href="{% url 'product_detail' p.id %}" class="product-card__image-wrap" style="text-decoration:none;display:block;">
-          <img src="{% product_img p %}" alt="{{ p.name }}" loading="lazy">
-          <div class="product-card__badge">✓ Tersedia</div>
-        </a>
-        <div class="product-card__body">
-          <div class="product-card__cat">{{ p.category }}</div>
-          <h3 class="product-card__name"><a href="{% url 'product_detail' p.id %}" style="color:inherit;text-decoration:none;">{{ p.name }}</a></h3>
-          <div class="product-card__footer">
-            <div class="product-card__price">
-              <span class="product-card__price-val">{{ p.price|format_price }}</span>
-              <span class="product-card__unit">/sewa</span>
+      <div class="product-card" data-category="{{ p.category }}" data-product-id="{{ p.id }}" data-product-name="{{ p.name }}" data-product-price="{{ p.price }}" data-product-image="{{ p.image }}" data-selected-shape="{{ p.shape|default:'arch' }}" data-selected-color="Ivory Cream">
+        <div class="product-thumb">
+          <div class="product-art" id="art-{{ p.id }}" data-shape="{{ p.shape }}" style="{% if p.image %}background-image:url('{{ p.image }}');background-size:cover;background-position:center 25%;{% endif %}">
+            {% if not p.image %}
+              <div class="art-inner"><span class="art-flower">❀</span><strong class="art-name">{{ p.name }}</strong></div>
+            {% endif %}
+          </div>
+        </div>
+        <div class="product-card-info">
+          <h3 class="product-card-title"><a href="{% url 'product_detail' p.id %}">{{ p.name }}</a></h3>
+          <div class="product-card-price">{{ p.price|format_price }}</div>
+          <div class="card-options-strip">
+            <div class="card-swatches-group">
+              <span class="card-swatch-label">Papan:</span>
+              <div class="shape-swatches">
+                {% for btype in p.board_types %}
+                  <button type="button" class="shape-pill {% if p.shape == 'round' and 'bulat' in btype|lower %}active{% elif p.shape == 'dome' or p.shape == 'arch' %}{% if 'kubah' in btype|lower %}active{% endif %}{% elif p.shape == 'rect' or p.shape == 'large' %}{% if 'persegi' in btype|lower or 'besar' in btype|lower %}active{% endif %}{% elif p.shape == 'box' or p.shape == 'flowerbox' %}{% if 'flowerbox' in btype|lower or 'box' in btype|lower %}active{% endif %}{% endif %}" onclick="window.selectCardShape('{{ p.id }}', '{{ btype|escapejs }}', this)">{{ btype }}</button>
+                {% endfor %}
+              </div>
             </div>
-            <a href="{% url 'product_detail' p.id %}" class="product-card__btn" title="Pilih varian & sewa papan">
-              Pilih &amp; Sewa
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+            <div class="card-swatches-group">
+              <span class="card-swatch-label">Warna:</span>
+              <div class="color-swatches">
+                <button type="button" class="color-dot active" style="background:#e8dfd1;" onclick="window.selectCardColor('{{ p.id }}', 'Ivory Cream', '#e8dfd1', this)"></button>
+                <button type="button" class="color-dot" style="background:#d49b8a;" onclick="window.selectCardColor('{{ p.id }}', 'Terracotta Red', '#d49b8a', this)"></button>
+                <button type="button" class="color-dot" style="background:#e8b4b8;" onclick="window.selectCardColor('{{ p.id }}', 'Blush Pink', '#e8b4b8', this)"></button>
+                <button type="button" class="color-dot" style="background:#98a886;" onclick="window.selectCardColor('{{ p.id }}', 'Sage Green', '#98a886', this)"></button>
+              </div>
+            </div>
+          </div>
+          <div class="product-card-actions">
+            <div class="actions-row-main">
+              <button type="button" class="action-btn action-add" onclick="window.flyAddToCart('{{ p.id }}', this, event)" title="Tambah ke Keranjang">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+                <span>+ Keranjang</span>
+              </button>
+              <a href="{% url 'product_detail' p.id %}" class="action-btn action-buy">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+                <span>Beli</span>
+              </a>
+            </div>
+            <a href="{% url 'product_detail' p.id %}" class="action-btn action-detail">
+              <span>Detail</span>
             </a>
           </div>
         </div>
@@ -203,217 +637,537 @@
 </div>
 {% endblock %}
 
-{% block scripts %}
+{% block extra_js %}
 <script>
 const IS_USER_AUTHENTICATED = {% if user.is_authenticated %}true{% else %}false{% endif %};
+const IS_PRODUCT_AVAILABLE = {% if product.available and product.stock > 0 %}true{% else %}false{% endif %};
+const PRODUCT_MAIN_IMAGE = "{{ product.image|default:''|escapejs }}";
+const PRODUCT_DB_IMAGES = [{% for img in product.images %}"{{ img|escapejs }}"{% if not forloop.last %},{% endif %}{% endfor %}];
 
-function openAuthModal(summaryText) {
+function mapBoardLabelToShapeKey(label) {
+  var s = String(label || '').toLowerCase();
+  if (s.includes('bulat') || s === 'round') return 'round';
+  if (s.includes('kubah') || s === 'dome' || s === 'arch') return 'arch';
+  if (s.includes('persegi') || s.includes('besar') || s === 'rect' || s === 'large') return 'rect';
+  if (s.includes('flowerbox') || s === 'box') return 'flowerbox';
+  return 'custom';
+}
+
+const PRODUCT_PRIMARY_SHAPE = mapBoardLabelToShapeKey("{{ product.shape|escapejs }}");
+const IS_PRESET_CATALOG_IMG = /\/media\/products\/(bulat|kubah|besar|flowerbox)-\d+\.jpe?g/i.test(PRODUCT_MAIN_IMAGE);
+
+// Image mappings for real-time reactivity
+var shapeDefaultImages = {
+  round: '/media/products/bulat-1.jpeg',
+  arch: '/media/products/kubah-1.jpeg',
+  rect: '/media/products/besar-1.jpeg',
+  flowerbox: '/media/products/flowerbox-1.jpeg'
+};
+
+var shapeColorImages = {
+  round: {
+    'Ivory Cream': '/media/products/bulat-2.jpeg',
+    'Terracotta Red': '/media/products/bulat-1.jpeg',
+    'Blush Pink': '/media/products/bulat-3.jpeg',
+    'Sage Green': '/media/products/bulat-4.jpeg',
+    'Classic Navy': '/media/products/bulat-5.jpeg',
+    'Lilac Lavender': '/media/products/bulat-6.jpeg'
+  },
+  arch: {
+    'Ivory Cream': '/media/products/kubah-2.jpeg',
+    'Terracotta Red': '/media/products/kubah-3.jpeg',
+    'Blush Pink': '/media/products/kubah-1.jpeg',
+    'Sage Green': '/media/products/kubah-4.jpeg',
+    'Classic Navy': '/media/products/kubah-5.jpeg',
+    'Lilac Lavender': '/media/products/kubah-6.jpeg'
+  },
+  rect: {
+    'Ivory Cream': '/media/products/besar-2.jpeg',
+    'Terracotta Red': '/media/products/besar-1.jpeg',
+    'Blush Pink': '/media/products/besar-3.jpeg',
+    'Sage Green': '/media/products/besar-4.jpeg',
+    'Classic Navy': '/media/products/besar-1.jpeg',
+    'Lilac Lavender': '/media/products/besar-2.jpeg'
+  },
+  flowerbox: {
+    'Ivory Cream': '/media/products/flowerbox-2.jpeg',
+    'Terracotta Red': '/media/products/flowerbox-1.jpeg',
+    'Blush Pink': '/media/products/flowerbox-1.jpeg',
+    'Sage Green': '/media/products/flowerbox-2.jpeg',
+    'Classic Navy': '/media/products/flowerbox-1.jpeg',
+    'Lilac Lavender': '/media/products/flowerbox-2.jpeg'
+  }
+};
+
+var shapeThumbnails = {
+  round: [
+    '/media/products/bulat-1.jpeg',
+    '/media/products/bulat-2.jpeg',
+    '/media/products/bulat-3.jpeg',
+    '/media/products/bulat-4.jpeg',
+    '/media/products/bulat-5.jpeg',
+    '/media/products/bulat-6.jpeg',
+    '/media/products/bulat-7.jpeg',
+    '/media/products/bulat-8.jpeg'
+  ],
+  arch: [
+    '/media/products/kubah-1.jpeg',
+    '/media/products/kubah-2.jpeg',
+    '/media/products/kubah-3.jpeg',
+    '/media/products/kubah-4.jpeg',
+    '/media/products/kubah-5.jpeg',
+    '/media/products/kubah-6.jpeg',
+    '/media/products/kubah-7.jpeg',
+    '/media/products/kubah-8.jpeg'
+  ],
+  rect: [
+    '/media/products/besar-1.jpeg',
+    '/media/products/besar-2.jpeg',
+    '/media/products/besar-3.jpeg',
+    '/media/products/besar-4.jpeg'
+  ],
+  flowerbox: [
+    '/media/products/flowerbox-1.jpeg',
+    '/media/products/flowerbox-2.jpeg'
+  ]
+};
+
+// Global Gallery function
+window.changeImg = function (src, thumbEl) {
+  var main = document.getElementById('mainImg');
+  if (main) main.src = src;
+  document.querySelectorAll('.detail-thumb').forEach(function (t) {
+    t.classList.remove('active');
+  });
+  if (thumbEl) thumbEl.classList.add('active');
+};
+
+window.updateGalleryThumbnails = function (shape, activeImg) {
+  var thumbsContainer = document.querySelector('.detail-thumbs');
+  if (!thumbsContainer) return;
+  var imgs = [];
+  if (shape === 'custom' || !IS_PRESET_CATALOG_IMG) {
+    imgs = PRODUCT_DB_IMAGES.slice();
+  }
+  if (!imgs.length) {
+    var presetImgs = shapeThumbnails[shape] || shapeThumbnails.arch;
+    if (shape === PRODUCT_PRIMARY_SHAPE && PRODUCT_DB_IMAGES.length) {
+      // Gabungkan foto DB produk di depan agar foto upload admin selalu tampil
+      imgs = PRODUCT_DB_IMAGES.slice();
+      presetImgs.forEach(function (u) {
+        if (imgs.indexOf(u) === -1) imgs.push(u);
+      });
+    } else {
+      imgs = presetImgs;
+    }
+  }
+  var html = '';
+  imgs.forEach(function (imgSrc, i) {
+    var isActive = (activeImg && imgSrc === activeImg) || (!activeImg && i === 0);
+    var activeClass = isActive ? 'active' : '';
+    html += '<div class="detail-thumb ' + activeClass + '" onclick="window.changeImg(\'' + imgSrc + '\', this)">';
+    html += '<img src="' + imgSrc + '" alt="Foto ' + (i+1) + '" loading="lazy">';
+    html += '</div>';
+  });
+  thumbsContainer.innerHTML = html;
+};
+
+window.openAuthModal = function (summaryText) {
   if (summaryText) {
     document.getElementById('authModalSummary').textContent = summaryText;
   }
-  document.getElementById('authModal').classList.add('show');
+  var m = document.getElementById('authModal');
+  if (m) m.classList.add('show');
   document.body.style.overflow = 'hidden';
-}
+};
 
-function closeAuthModal(e) {
+window.closeAuthModal = function (e) {
   if (e && e.target && e.target !== document.getElementById('authModal') && !e.target.classList.contains('auth-modal-close')) {
     return;
   }
-  document.getElementById('authModal').classList.remove('show');
+  var m = document.getElementById('authModal');
+  if (m) m.classList.remove('show');
   document.body.style.overflow = '';
-}
+};
 
-function goToAuthPage() {
+window.goToAuthPage = function () {
   window.location.href = "{% url 'login' %}?next={% url 'checkout' %}";
-}
+};
 
-// Gallery
-function changeImg(src, thumbEl) {
-  document.getElementById('mainImg').src = src;
-  document.querySelectorAll('.detail-thumb').forEach(t => t.classList.remove('active'));
-  thumbEl.classList.add('active');
-}
+// Variant selection state
+var selectedVariants = {
+  model: '{{ product.name }}',
+  warna: 'Ivory Cream'
+};
+var currentPrice = {{ product.price }};
 
-// Variant selection
-const selectedVariants = {};
-let currentPrice = {{ product.price }};
-
-function selectVariant(btn, key, value) {
-  btn.closest('.variant-options').querySelectorAll('.variant-btn').forEach(b => b.classList.remove('selected'));
+window.selectVariant = function (btn, key, value) {
+  btn.closest('.variant-options').querySelectorAll('.variant-btn').forEach(function (b) { b.classList.remove('selected'); });
   btn.classList.add('selected');
   selectedVariants[key] = value;
-}
+};
 
-// Model selection with price update
-function selectModel(btn, price) {
-  btn.closest('.variant-options').querySelectorAll('.variant-btn').forEach(b => b.classList.remove('selected'));
+window.selectModel = function (btn, price) {
+  btn.closest('.variant-options').querySelectorAll('.variant-btn').forEach(function (b) { b.classList.remove('selected'); });
   btn.classList.add('selected');
   selectedVariants['model'] = btn.textContent.split('—')[0].trim();
   currentPrice = price;
-  document.getElementById('displayPrice').textContent = 'Rp' + price.toLocaleString('id-ID');
-}
+  var pEl = document.getElementById('displayPrice');
+  if (pEl) pEl.textContent = 'Rp' + price.toLocaleString('id-ID');
+};
 
-// Direct order via WhatsApp with chosen variants & texts
-function orderProductWA(e) {
-  e.preventDefault();
-  const nama = document.getElementById('customNama').value.trim();
-  const ucapan = document.getElementById('customUcapan').value.trim();
-  const tanggal = document.getElementById('customTanggal').value;
-  const catatan = document.getElementById('customCatatan') ? document.getElementById('customCatatan').value.trim() : '';
+window.selectModelVariant = function (btn, key, name, price) {
+  btn.closest('.variant-options').querySelectorAll('.variant-btn').forEach(function (b) { b.classList.remove('selected'); });
+  btn.classList.add('selected');
+  selectedVariants[key] = name;
+  currentPrice = price;
+  var pEl = document.getElementById('displayPrice');
+  if (pEl) pEl.textContent = 'Rp' + price.toLocaleString('id-ID');
+};
 
-  let msg = `Halo DaniyouStuff.co! ✨\nSaya ingin menyewa *{{ product.name }}* dengan rincian berikut:\n\n`;
-  msg += `📋 *DETAIL PRODUK*\n`;
-  msg += `• Produk: {{ product.name }} (Ukuran: {{ product.size }})\n`;
-  msg += `• Biaya Sewa: ${document.getElementById('displayPrice').textContent.trim()}/hari\n\n`;
-
-  // Pilihan Varian
-  const variantKeys = Object.keys(selectedVariants);
-  if (variantKeys.length > 0) {
-    msg += `🎨 *PILIHAN VARIAN*\n`;
-    const labelMap = {
-      'boardColor': 'Warna Papan',
-      'decorColor': 'Warna Dekorasi Bunga',
-      'layout': 'Tata Letak Tulisan',
-      'warna': 'Pilihan Warna',
-      'model': 'Model'
-    };
-    for (const [k, v] of Object.entries(selectedVariants)) {
-      const label = labelMap[k] || k.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase());
-      msg += `• ${label}: ${v}\n`;
-    }
-    msg += `\n`;
+// Pastikan salah satu pilihan jenis papan terpilih saat halaman dibuka
+document.addEventListener('DOMContentLoaded', function () {
+  var boardBtns = document.querySelectorAll('#detailBoardTypeOptions .detail-board-btn');
+  if (boardBtns.length && !document.querySelector('#detailBoardTypeOptions .detail-board-btn.selected')) {
+    boardBtns[0].classList.add('selected');
+    selectedVariants['model'] = boardBtns[0].dataset.boardType || boardBtns[0].textContent.trim();
+    var lbl = document.getElementById('selectedShapeLabel');
+    if (lbl) lbl.textContent = selectedVariants['model'];
   }
+});
 
-  // Teks Kustom
-  msg += `✍️ *KUSTOMISASI TEKS*\n`;
-  msg += `• Nama / Teks Utama: ${nama || '(Belum diisi)'}\n`;
-  msg += `• Ucapan / Keterangan: ${ucapan || '(Belum diisi)'}\n`;
+window.selectDetailBoardType = function (shapeName, btn) {
+  var mapped = mapBoardLabelToShapeKey(shapeName);
+  window.selectDetailShape(mapped, shapeName, btn);
+};
 
-  if (tanggal) {
-    const parts = tanggal.split('-');
-    const months = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
-    if (parts.length === 3) {
-      const day = parseInt(parts[2], 10);
-      const mIdx = parseInt(parts[1], 10) - 1;
-      const yr = parts[0];
-      msg += `• Tanggal Acara: ${day} ${months[mIdx]} ${yr}\n`;
-    } else {
-      msg += `• Tanggal Acara: ${tanggal}\n`;
-    }
+// Detail Shape & Color Selection (LANGSUNG MERUBAH GAMBAR SECARA REAL-TIME TANPA MERUBAH UKURAN FRAME)
+window.selectDetailShape = function (shape, shapeName, btn) {
+  document.querySelectorAll('#detailBoardTypeOptions .variant-btn').forEach(function (b) {
+    b.classList.remove('selected');
+  });
+  if (btn) btn.classList.add('selected');
+
+  var lbl = document.getElementById('selectedShapeLabel');
+  if (lbl) lbl.textContent = shapeName;
+
+  selectedVariants['model'] = shapeName;
+
+  var curColor = selectedVariants['warna'] || 'Ivory Cream';
+  var newImg = null;
+  if (shape === 'custom' || !IS_PRESET_CATALOG_IMG) {
+    newImg = PRODUCT_MAIN_IMAGE || PRODUCT_DB_IMAGES[0];
   } else {
-    msg += `• Tanggal Acara: (Belum ditentukan)\n`;
+    newImg = (shapeColorImages[shape] && shapeColorImages[shape][curColor]) || shapeDefaultImages[shape] || PRODUCT_MAIN_IMAGE;
   }
 
-  if (catatan) {
-    msg += `• Catatan: ${catatan}\n`;
+  var main = document.getElementById('mainImg');
+  if (main && newImg) {
+    main.style.opacity = '0.7';
+    main.src = newImg;
+    setTimeout(function() { main.style.opacity = '1'; }, 100);
   }
 
-  msg += `\n🚗 Layanan: Antar-Jemput Makassar & Gowa\n`;
-  msg += `Mohon konfirmasi ketersediaan slot sewa untuk tanggal tersebut ya. Terima kasih! 🙏`;
+  var wrap = document.getElementById('mainImgWrap');
+  if (wrap) {
+    wrap.style.width = '100%';
+    wrap.style.maxWidth = '320px';
+    wrap.style.aspectRatio = '1 / 1';
+    wrap.style.margin = '0 0 10px 0';
+    wrap.style.borderRadius = '12px';
+  }
 
-  const phone = '6281356942724';
-  const waUrl = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
-  window.open(waUrl, '_blank');
-}
+  // Tempat gambar 100% konsisten sama dengan ukuran papan persegi.
+  // Hanya gambar di dalamnya yang berganti, tempatnya tidak pernah berubah!
+  window.updateGalleryThumbnails(shape, newImg);
+};
 
-function validateCustomInputs() {
-  const namaEl = document.getElementById('customNama');
-  const ucapanEl = document.getElementById('customUcapan');
-  const tanggalEl = document.getElementById('customTanggal');
+window.selectDetailColor = function (colorName, colorHex, btn) {
+  document.querySelectorAll('.color-swatches .color-dot').forEach(function (b) {
+    b.classList.remove('active');
+  });
+  if (btn) btn.classList.add('active');
 
-  [namaEl, ucapanEl, tanggalEl].forEach(el => el.classList.remove('input-error'));
+  var lbl = document.getElementById('selectedColorLabel');
+  if (lbl) lbl.textContent = colorName;
 
-  if (!namaEl.value.trim()) {
-    namaEl.classList.add('input-error');
-    namaEl.focus();
-    showToast('⚠️ Mohon isi Nama / Teks Utama pada papan!', 'warning');
+  selectedVariants['warna'] = colorName;
+
+  var curShape = PRODUCT_PRIMARY_SHAPE || 'arch';
+  if (selectedVariants['model']) {
+    curShape = mapBoardLabelToShapeKey(selectedVariants['model']);
+  }
+
+  var newImg = null;
+  if (curShape === 'custom' || !IS_PRESET_CATALOG_IMG) {
+    newImg = PRODUCT_MAIN_IMAGE || PRODUCT_DB_IMAGES[0];
+  } else {
+    newImg = (shapeColorImages[curShape] && shapeColorImages[curShape][colorName]) || shapeDefaultImages[curShape] || PRODUCT_MAIN_IMAGE;
+  }
+  var main = document.getElementById('mainImg');
+  if (main && newImg) {
+    main.style.opacity = '0.7';
+    main.src = newImg;
+    setTimeout(function() { main.style.opacity = '1'; }, 100);
+  }
+
+  var wrap = document.getElementById('mainImgWrap');
+  if (wrap) {
+    wrap.style.borderColor = colorHex;
+    wrap.style.width = '100%';
+    wrap.style.maxWidth = '320px';
+    wrap.style.aspectRatio = '1 / 1';
+    wrap.style.margin = '0 0 10px 0';
+    wrap.style.borderRadius = '12px';
+  }
+
+  window.updateGalleryThumbnails(curShape, newImg);
+};
+
+const IS_CUSTOMIZATION_MODE_ACTIVE = {% if web_settings.customization_mode_active and product.allow_text_preview %}true{% else %}false{% endif %};
+
+// ── TEKS KUSTOMISASI LANGSUNG BERUBAH DI PERMUKAAN PAPAN SECARA REAL-TIME (TANPA BOX TEXT) ──
+window.updateLiveCustomization = function () {
+  if (!IS_CUSTOMIZATION_MODE_ACTIVE) return;
+  var namaInput = document.getElementById('customNama');
+  var ucapanInput = document.getElementById('customUcapan');
+  var tanggalInput = document.getElementById('customTanggal');
+
+  var nama = namaInput ? namaInput.value : '';
+  var ucapan = ucapanInput ? ucapanInput.value : '';
+  var tanggal = tanggalInput ? tanggalInput.value : '';
+
+  var overlay = document.getElementById('boardLiveOverlay');
+  var prevNama = document.getElementById('livePreviewNama');
+  var prevUcapan = document.getElementById('livePreviewUcapan');
+  var prevTanggal = document.getElementById('livePreviewTanggal');
+
+  if (!overlay) return;
+
+  // Jika semua field kosong, sembunyikan overlay agar foto asli terlihat
+  if (!nama.trim() && !ucapan.trim() && !tanggal.trim()) {
+    overlay.style.display = 'none';
+    return;
+  }
+
+  overlay.style.display = 'flex';
+
+  if (prevUcapan) {
+    if (ucapan.trim()) {
+      prevUcapan.textContent = ucapan;
+      prevUcapan.style.display = 'block';
+    } else {
+      prevUcapan.textContent = '';
+      prevUcapan.style.display = 'none';
+    }
+  }
+
+  if (prevNama) {
+    if (nama.trim()) {
+      prevNama.textContent = nama;
+      prevNama.style.display = 'block';
+    } else {
+      prevNama.textContent = '';
+      prevNama.style.display = 'none';
+    }
+  }
+
+  if (prevTanggal) {
+    if (tanggal) {
+      try {
+        var parts = tanggal.split('-');
+        if (parts.length === 3) {
+          var d = new Date(parts[0], parts[1] - 1, parts[2]);
+          var months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+          prevTanggal.textContent = d.getDate() + ' ' + months[d.getMonth()] + ' ' + d.getFullYear();
+        } else {
+          prevTanggal.textContent = tanggal;
+        }
+        prevTanggal.style.display = 'block';
+      } catch (e) {
+        prevTanggal.textContent = tanggal;
+        prevTanggal.style.display = 'block';
+      }
+    } else {
+      prevTanggal.textContent = '';
+      prevTanggal.style.display = 'none';
+    }
+  }
+};
+
+window.validateCustomInputs = function () {
+  var namaEl = document.getElementById('customNama');
+  var ucapanEl = document.getElementById('customUcapan');
+  var tanggalEl = document.getElementById('customTanggal');
+
+  [namaEl, ucapanEl, tanggalEl].forEach(function (el) { if (el) el.classList.remove('input-error'); });
+
+  if (!namaEl || !namaEl.value.trim()) {
+    if (namaEl) { namaEl.classList.add('input-error'); namaEl.focus(); }
+    alert('⚠️ Mohon isi Nama / Teks Utama pada papan!');
     return false;
   }
-  if (!ucapanEl.value.trim()) {
-    ucapanEl.classList.add('input-error');
-    ucapanEl.focus();
-    showToast('⚠️ Mohon isi Ucapan / Keterangan pada papan!', 'warning');
+  if (!ucapanEl || !ucapanEl.value.trim()) {
+    if (ucapanEl) { ucapanEl.classList.add('input-error'); ucapanEl.focus(); }
+    alert('⚠️ Mohon isi Ucapan / Keterangan pada papan!');
     return false;
   }
-  if (!tanggalEl.value) {
-    tanggalEl.classList.add('input-error');
-    tanggalEl.focus();
-    showToast('⚠️ Mohon pilih Tanggal Acara sewa papan!', 'warning');
+  if (!tanggalEl || !tanggalEl.value) {
+    if (tanggalEl) { tanggalEl.classList.add('input-error'); tanggalEl.focus(); }
+    alert('⚠️ Mohon pilih Tanggal Acara sewa papan!');
     return false;
   }
   return true;
-}
+};
 
 // Add to cart with price & full options
-function addToCart() {
-  if (!validateCustomInputs()) return;
+window.addToCart = function () {
+  if (!IS_PRODUCT_AVAILABLE) {
+    alert('Maaf, produk ini sedang nonaktif atau stok habis.');
+    return;
+  }
+  if (!window.validateCustomInputs()) return;
 
-  const options = {
-    ...selectedVariants,
+  var options = Object.assign({}, selectedVariants, {
     nama: document.getElementById('customNama').value.trim(),
     ucapan: document.getElementById('customUcapan').value.trim(),
     tanggal: document.getElementById('customTanggal').value,
-  };
-  const catatan = document.getElementById('customCatatan') ? document.getElementById('customCatatan').value.trim() : '';
+  });
+  var catatan = document.getElementById('customCatatan') ? document.getElementById('customCatatan').value.trim() : '';
   if (catatan) options['catatan'] = catatan;
 
-  fetch('/cart/add', {
+  // Trigger fly to cart animation
+  var imgWrap = document.getElementById('mainImgWrap');
+  if (window.triggerFlyToCartAnimation && imgWrap) {
+    window.triggerFlyToCartAnimation(imgWrap);
+  }
+
+  fetch('/cart/add/', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ product_id: '{{ product.id }}', price: currentPrice, options })
+    body: JSON.stringify({ product_id: '{{ product.id }}', price: currentPrice, options: options })
   })
-  .then(r => r.json())
-  .then(data => {
+  .then(function (r) { return r.json(); })
+  .then(function (data) {
     if (data.success) {
-      showToast('✅ {{ product.name }} ditambahkan ke keranjang!', 'success');
-      updateCartBadge(data.count);
+      var countEl = document.getElementById('cartCount');
+      if (countEl) countEl.textContent = data.count || (Number(countEl.textContent || 0) + 1);
+
+      if (window.showUndoToast) {
+        window.showUndoToast('🌸 {{ product.name }} berhasil ditambahkan ke keranjang');
+      } else {
+        alert('✅ {{ product.name }} ditambahkan ke keranjang!');
+      }
     } else {
-      showToast('Gagal menambahkan ke keranjang', 'error');
+      alert(data.message || 'Gagal menambahkan ke keranjang');
     }
+  })
+  .catch(function () {
+    alert('Terjadi kesalahan jaringan.');
   });
-}
+};
 
-// Sewa & Bayar Langsung tanpa harus lewat keranjang
-function checkoutNow() {
-  if (!validateCustomInputs()) return;
+// Sewa & Bayar Langsung tanpa harus lewat keranjang -> LANGSUNG MEMBUKA MIDTRANS SANDBOX
+window.checkoutNow = function () {
+  if (!IS_PRODUCT_AVAILABLE) {
+    alert('Maaf, produk ini sedang nonaktif atau stok habis.');
+    return;
+  }
+  var namaInput = document.getElementById('customNama');
+  var ucapanInput = document.getElementById('customUcapan');
+  var tanggalInput = document.getElementById('customTanggal');
+  var catatanInput = document.getElementById('customCatatan');
 
-  const options = {
-    ...selectedVariants,
-    nama: document.getElementById('customNama').value.trim(),
-    ucapan: document.getElementById('customUcapan').value.trim(),
-    tanggal: document.getElementById('customTanggal').value,
-  };
-  const catatan = document.getElementById('customCatatan') ? document.getElementById('customCatatan').value.trim() : '';
+  // Ambil nilai kustomisasi, jika belum diisi berikan default yang ramah agar langsung bisa diproses
+  var nama = (namaInput && namaInput.value.trim()) ? namaInput.value.trim() : 'Pelanggan Daniyou';
+  var ucapan = (ucapanInput && ucapanInput.value.trim()) ? ucapanInput.value.trim() : 'Congratulations & Best Wishes';
+  var tanggal = (tanggalInput && tanggalInput.value) ? tanggalInput.value : '';
+  if (!tanggal) {
+    var d = new Date();
+    d.setDate(d.getDate() + 2);
+    tanggal = d.toISOString().split('T')[0];
+    if (tanggalInput) tanggalInput.value = tanggal;
+  }
+  var catatan = catatanInput ? catatanInput.value.trim() : '';
+
+  var options = Object.assign({}, selectedVariants, {
+    nama: nama,
+    ucapan: ucapan,
+    tanggal: tanggal,
+  });
   if (catatan) options['catatan'] = catatan;
 
-  // Simpan data kustomisasi ke sesi keranjang
-  fetch('/cart/add', {
+  var buyBtn = document.getElementById('btnBeliDirect');
+  var origHtml = buyBtn ? buyBtn.innerHTML : '';
+  if (buyBtn) {
+    buyBtn.disabled = true;
+    buyBtn.innerHTML = '<span style="display:inline-flex;align-items:center;gap:8px;">⚡ Menghubungkan Midtrans Sandbox...</span>';
+  }
+
+  fetch('/api/direct-buy/', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ product_id: '{{ product.id }}', price: currentPrice, options, direct: true })
+    body: JSON.stringify({
+      product_id: '{{ product.id }}',
+      price: currentPrice,
+      options: options
+    })
   })
-  .then(r => r.json())
-  .then(data => {
-    if (!IS_USER_AUTHENTICATED) {
-      // User belum login: Munculkan Pop-up Modal ajak login/register
-      const summary = `Produk: {{ product.name }} • Untuk: "${options.nama}" • Tgl Acara: ${options.tanggal}`;
-      openAuthModal(summary);
-      return;
-    }
-
-    if (data.success) {
-      window.location.href = "{% url 'checkout' %}";
+  .then(function (r) { return r.json(); })
+  .then(function (data) {
+    if (data.success && data.snap_token) {
+      if (window.snap) {
+        window.snap.pay(data.snap_token, {
+          onSuccess: function (result) {
+            fetch('/midtrans/finish/', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ order_code: data.order_code, result_status: 'success', result: result })
+            }).finally(function () {
+              window.location.href = '/order/' + data.order_code + '/';
+            });
+          },
+          onPending: function (result) {
+            fetch('/midtrans/finish/', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ order_code: data.order_code, result_status: 'pending', result: result })
+            }).finally(function () {
+              window.location.href = '/order/' + data.order_code + '/';
+            });
+          },
+          onError: function (result) {
+            window.location.href = '/order/' + data.order_code + '/';
+          },
+          onClose: function () {
+            if (buyBtn) {
+              buyBtn.disabled = false;
+              buyBtn.innerHTML = origHtml;
+            }
+            window.location.href = '/order/' + data.order_code + '/';
+          }
+        });
+      } else {
+        window.location.href = data.redirect_url || ('/order/' + data.order_code + '/?auto_pay=1');
+      }
+    } else if (data.order_code) {
+      window.location.href = data.redirect_url || ('/order/' + data.order_code + '/?auto_pay=1');
     } else {
-      showToast('Gagal memproses sewa: ' + (data.message || ''), 'error');
+      alert('Gagal memproses sewa: ' + (data.error || 'Silakan coba beberapa saat lagi.'));
+      if (buyBtn) {
+        buyBtn.disabled = false;
+        buyBtn.innerHTML = origHtml;
+      }
     }
   })
-  .catch(() => {
-    if (!IS_USER_AUTHENTICATED) {
-      openAuthModal();
-      return;
+  .catch(function (err) {
+    console.error('Checkout direct error:', err);
+    alert('Terjadi kesalahan koneksi ke server.');
+    if (buyBtn) {
+      buyBtn.disabled = false;
+      buyBtn.innerHTML = origHtml;
     }
-    window.location.href = "{% url 'direct_checkout' product.id %}";
   });
-}
+};
 </script>
 {% endblock %}

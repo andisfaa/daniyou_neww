@@ -1,192 +1,85 @@
 {% extends 'base.html' %}
-{% load static store_extras %}
+{% load store_extras %}
+
 {% block title %}Lacak Pesanan — DaniyouStuff.co{% endblock %}
 
 {% block content %}
-<div class="tracking-page page-enter">
+<div class="route-page active" data-route-page="tracking" id="page-tracking">
 
-<!-- Hero -->
-<div class="tracking-hero">
-  <div class="section-badge">📦 Lacak Pesanan</div>
-  <h1 class="section-title" style="font-size:clamp(1.8rem,4vw,2.5rem)">Cek Status Pesananmu</h1>
-  <p class="section-desc" style="margin-bottom:0">Masukkan kode pesanan untuk melihat status terkini dan detail sewa papan akrilik.</p>
-</div>
+  <section class="section track-section" id="tracking" style="padding-top:72px;">
+    <div class="container track-box">
+      <div class="eyebrow" data-reveal>Where is your order?</div>
+      <h2 data-reveal>A little update <em>for you.</em></h2>
+      <p data-reveal>Masukkan kode pesanan untuk melihat proses pesanan DaniyouStuff-mu. Kode pesanan bisa ditemukan pada invoice atau pesan konfirmasi order.</p>
 
-<div class="tracking-content">
-  <!-- Form Pencarian -->
-  <div class="tracking-form-card">
-    <h2 style="font-family:var(--font-heading);font-size:1.2rem;color:var(--clr-brown-dark);margin-bottom:20px;display:flex;align-items:center;gap:8px">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-      Nomor / Kode Pesanan
-    </h2>
-    <form method="GET" action="{% url 'track' %}">
-      <div class="form-group" style="margin-bottom:12px">
-        <label class="form-label">Masukkan Kode Pesanan</label>
-        <div style="position:relative">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--clr-grey)"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-          <input type="text" class="form-control" name="code" value="{{ request.GET.code|default:'' }}" placeholder="Contoh: DNY-261110-A1B2" style="padding-left:44px" oninput="this.value = this.value.toUpperCase()" required>
-        </div>
-      </div>
-      <p style="font-size:0.8rem;color:var(--clr-grey-dark);margin-bottom:20px">
-        💡 Kode pesanan tertera pada bukti checkout QRIS atau riwayat pesanan di akun Anda.
-      </p>
-      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-        Lacak Pesanan
-      </button>
-    </form>
-  </div>
+      <form class="track-form" id="trackForm" data-reveal>
+        <input autocomplete="off" id="trackingCode" name="order_code" value="{{ searched_code|default:'' }}" placeholder="Contoh: DNY-261129-DEB5" required=""/>
+        <button class="btn" type="submit">Track order <span>→</span></button>
+      </form>
 
-  <!-- HASIL DATABASE LIVE -->
-  {% if order %}
-  <div class="tracking-result show" style="display:block;">
-    <div class="tracking-order-header">
-      <div>
-        <div style="font-size:0.75rem;color:var(--clr-grey-dark);font-family:var(--font-ui);margin-bottom:4px">Nomor Pesanan</div>
-        <div class="tracking-order-id">{{ order.order_code }}</div>
-      </div>
+      <div class="track-result" id="trackResult" style="margin-top:28px;">
+        {% if order %}
+          <div class="track-card" data-reveal>
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
+              <div>
+                <span class="eyebrow">Kode Pesanan</span>
+                <h3 style="font-family:var(--serif);font-size:24px;margin:4px 0;color:var(--ink);">{{ order.order_code }}</h3>
+                <p style="font-size:11px;color:var(--muted);margin:0;">Atas nama {{ order.customer_name }} · {{ order.created_at|date:"d M Y" }}</p>
+              </div>
+              <span class="status {% if order.status == 'completed' %}green{% elif order.status == 'shipped' %}blue{% endif %}">
+                {{ order.get_status_display }}
+              </span>
+            </div>
 
-      <!-- Badge Status -->
-      <div>
-        {% if order.status == 'pending' %}
-        <span class="status-badge badge-pending">⏳ Menunggu Verifikasi Pembayaran</span>
-        {% elif order.status == 'confirmed' %}
-        <span class="status-badge badge-confirmed">✅ Pembayaran Dikonfirmasi</span>
-        {% elif order.status == 'processing' %}
-        <span class="status-badge badge-processing">⚙️ Sedang Diproses</span>
-        {% elif order.status == 'ready' %}
-        <span class="status-badge badge-ready">📦 Siap Dikirim / Diambil</span>
-        {% elif order.status == 'delivered' %}
-        <span class="status-badge badge-delivered">🚗 Sedang Dikirim</span>
-        {% elif order.status == 'completed' %}
-        <span class="status-badge badge-completed">🎉 Selesai</span>
-        {% elif order.status == 'cancelled' %}
-        <span class="status-badge badge-cancelled">❌ Dibatalkan</span>
-        {% else %}
-        <span class="status-badge badge-pending">{{ order.get_status_display }}</span>
+            <!-- 4-Step Timeline -->
+            <div class="track-steps">
+              <div class="track-step {% if order.status in 'pending,processing,shipped,completed' %}done{% endif %}">
+                <i></i><span>Pesanan diterima</span>
+              </div>
+              <div class="track-step {% if order.status in 'processing,shipped,completed' %}done{% endif %}">
+                <i></i><span>Sedang diproses</span>
+              </div>
+              <div class="track-step {% if order.status in 'shipped,completed' %}done{% endif %}">
+                <i></i><span>Dalam pengiriman</span>
+              </div>
+              <div class="track-step {% if order.status == 'completed' %}done{% endif %}">
+                <i></i><span>Pesanan selesai</span>
+              </div>
+            </div>
+
+            <!-- Items summary -->
+            <div style="margin-top:24px;padding-top:16px;border-top:1px solid var(--line);">
+              <div class="eyebrow" style="margin-bottom:8px;">Item Pesanan</div>
+              {% for itm in order.items.all %}
+                <div style="display:flex;justify-content:space-between;font-size:12px;padding:6px 0;color:var(--ink);">
+                  <span>{{ itm.product_name }} (x{{ itm.quantity }})</span>
+                  <strong>Rp{{ itm.subtotal|intcomma_id }}</strong>
+                </div>
+              {% endfor %}
+            </div>
+
+            <!-- Footer summary & Payment CTA -->
+            <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+              <div>
+                <small style="display:block;color:var(--muted);font-size:10px;">Total Tagihan</small>
+                <strong style="font-family:var(--serif);font-size:18px;color:var(--ink);">Rp{{ order.total_amount|intcomma_id }}</strong>
+              </div>
+              {% if order.payment_status == 'pending' %}
+                <a href="{% url 'order_detail' order.order_code %}" class="btn btn-small">Bayar Sekarang →</a>
+              {% else %}
+                <span class="status green">LUNAS</span>
+              {% endif %}
+            </div>
+          </div>
+        {% elif error %}
+          <div class="track-card" data-reveal style="text-align:center;padding:32px 16px;">
+            <strong style="font:400 20px var(--serif);color:var(--ink);display:block;margin-bottom:6px">Pesanan Tidak Ditemukan</strong>
+            <p style="margin:0;color:var(--muted);font-size:12px">{{ error }}</p>
+          </div>
         {% endif %}
       </div>
     </div>
+  </section>
 
-    <!-- Info Detail -->
-    <div style="background:rgba(113,83,48,0.04);border-radius:var(--radius-md);padding:16px;margin-bottom:24px;border:1px solid rgba(113,83,48,0.08)">
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:0.875rem">
-        <div>
-          <div style="color:var(--clr-grey-dark);margin-bottom:2px">Pemesan</div>
-          <div style="font-weight:600;color:var(--clr-brown-dark)">{{ order.customer_name }}</div>
-        </div>
-        <div>
-          <div style="color:var(--clr-grey-dark);margin-bottom:2px">Tanggal Acara</div>
-          <div style="font-weight:600;color:var(--clr-brown-dark)">{{ order.event_date|default:"-" }}</div>
-        </div>
-        <div>
-          <div style="color:var(--clr-grey-dark);margin-bottom:2px">Metode Bayar</div>
-          <div style="font-weight:600;color:var(--clr-brown-dark)">{{ order.get_payment_method_display }}</div>
-        </div>
-        <div>
-          <div style="color:var(--clr-grey-dark);margin-bottom:2px">Metode Pengiriman</div>
-          <div style="font-weight:600;color:var(--clr-brown-dark)">{{ order.get_delivery_method_display }}</div>
-        </div>
-        <div style="grid-column:1 / -1;">
-          <div style="color:var(--clr-grey-dark);margin-bottom:2px">Total Biaya (Termasuk Kurir {{ order.shipping_fee|format_price }})</div>
-          <div style="font-weight:700;font-size:1.1rem;color:var(--clr-brown)">{{ order.subtotal|format_price }}</div>
-        </div>
-      </div>
-
-      <!-- Item List -->
-      <div style="margin-top:14px;padding-top:12px;border-top:1px dashed rgba(113,83,48,0.12)">
-        <div style="font-size:0.8rem;color:var(--clr-grey-dark);margin-bottom:6px">Item Pesanan:</div>
-        {% for itm in order.items.all %}
-        <div style="display:flex;justify-content:space-between;font-size:0.85rem;margin-bottom:4px">
-          <span>&bull; {{ itm.product_name }} (x{{ itm.qty }})</span>
-          <span style="font-weight:600">{{ itm.price|format_price }}</span>
-        </div>
-        {% endfor %}
-      </div>
-    </div>
-
-    <!-- Timeline Status Interaktif -->
-    <h3 style="font-family:var(--font-heading);font-size:1rem;color:var(--clr-brown-dark);margin-bottom:20px;display:flex;align-items:center;gap:8px">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-      Timeline Status Pesanan
-    </h3>
-
-    <div class="tracking-timeline">
-      <!-- Step 1: Pesanan Dibuat -->
-      <div class="tracking-step completed">
-        <div class="tracking-step__dot">
-          <svg width="10" height="10" viewBox="0 0 24 24" fill="white"><polyline points="20 6 9 17 4 12"/></svg>
-        </div>
-        <div class="tracking-step__title">Pesanan Dibuat & Bukti Diunggah</div>
-        <div class="tracking-step__desc">Pesanan telah tercatat ke sistem dan bukti transfer QRIS sedang diverifikasi admin.</div>
-        <div class="tracking-step__time">{{ order.created_at|date:"d M Y, H:i" }}</div>
-      </div>
-
-      <!-- Step 2: Pembayaran Dikonfirmasi -->
-      <div class="tracking-step {% if order.status != 'pending' and order.status != 'cancelled' %}completed{% elif order.status == 'pending' %}current{% endif %}">
-        <div class="tracking-step__dot">
-          {% if order.status != 'pending' and order.status != 'cancelled' %}
-          <svg width="10" height="10" viewBox="0 0 24 24" fill="white"><polyline points="20 6 9 17 4 12"/></svg>
-          {% endif %}
-        </div>
-        <div class="tracking-step__title">Pembayaran Dikonfirmasi Admin</div>
-        <div class="tracking-step__desc">Admin memverifikasi bukti pembayaran Anda di dashboard sistem.</div>
-      </div>
-
-      <!-- Step 3: Sedang Diproses -->
-      <div class="tracking-step {% if order.status in 'processing,ready,delivered,completed' %}completed{% elif order.status == 'confirmed' %}current{% endif %}">
-        <div class="tracking-step__dot">
-          {% if order.status in 'processing,ready,delivered,completed' %}
-          <svg width="10" height="10" viewBox="0 0 24 24" fill="white"><polyline points="20 6 9 17 4 12"/></svg>
-          {% endif %}
-        </div>
-        <div class="tracking-step__title">Papan & Bunga Sedang Dipersiapkan</div>
-        <div class="tracking-step__desc">Pengerjaan tulisan akrilik, layout nama, dan rangkaian bunga sesuai pesanan.</div>
-      </div>
-
-      <!-- Step 4: Siap Dikirim / Diambil -->
-      <div class="tracking-step {% if order.status in 'ready,delivered,completed' %}completed{% elif order.status == 'processing' %}current{% endif %}">
-        <div class="tracking-step__dot">
-          {% if order.status in 'ready,delivered,completed' %}
-          <svg width="10" height="10" viewBox="0 0 24 24" fill="white"><polyline points="20 6 9 17 4 12"/></svg>
-          {% endif %}
-        </div>
-        <div class="tracking-step__title">Siap Diantar / Diambil</div>
-        <div class="tracking-step__desc">Papan akrilik sudah rapi dan siap meluncur ke lokasi acaramu.</div>
-      </div>
-
-      <!-- Step 5: Selesai -->
-      <div class="tracking-step {% if order.status == 'completed' %}completed{% endif %}">
-        <div class="tracking-step__dot">
-          {% if order.status == 'completed' %}
-          <svg width="10" height="10" viewBox="0 0 24 24" fill="white"><polyline points="20 6 9 17 4 12"/></svg>
-          {% endif %}
-        </div>
-        <div class="tracking-step__title">Selesai</div>
-        <div class="tracking-step__desc">Masa sewa selesai. Terima kasih telah mempercayai DaniyouStuff.co! 🎉</div>
-      </div>
-    </div>
-
-    <!-- WhatsApp contact -->
-    <div style="margin-top:28px;padding:16px;background:rgba(37,211,102,0.06);border-radius:var(--radius-md);border:1px solid rgba(37,211,102,0.2);text-align:center">
-      <p style="font-size:0.875rem;color:var(--clr-grey-dark);margin-bottom:12px">Butuh bantuan cepat atau konfirmasi khusus?</p>
-      <a href="https://wa.me/6281356942724?text=Halo%20Admin%20DaniyouStuff%2C%20saya%20ingin%20bertanya%20mengenai%20status%20pesanan%20*{{ order.order_code }}*." target="_blank" class="btn btn-whatsapp">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
-        Tanya via WhatsApp
-      </a>
-    </div>
-  </div>
-
-  {% elif error %}
-  <!-- Not Found Alert -->
-  <div class="tracking-result show" style="display:block;text-align:center;padding:48px 24px">
-    <div style="font-size:3rem;margin-bottom:16px">🔍</div>
-    <h3 style="font-family:var(--font-heading);font-size:1.3rem;color:var(--clr-brown-dark);margin-bottom:8px">Pesanan Tidak Ditemukan</h3>
-    <p style="color:var(--clr-grey-dark);margin-bottom:20px">{{ error }}</p>
-    <a href="https://wa.me/6281356942724" target="_blank" class="btn btn-whatsapp">Tanya Admin via WhatsApp</a>
-  </div>
-  {% endif %}
-
-</div>
 </div>
 {% endblock %}

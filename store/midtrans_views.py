@@ -59,15 +59,22 @@ def midtrans_notification_view(request):
     if transaction_status in ['capture', 'settlement']:
         if fraud_status == 'accept' or transaction_status == 'settlement':
             order.status = 'confirmed'
+            order.save()
+            order.deduct_stock()
             logger.info(f"Pesanan {order.order_code} berhasil dibayar via Midtrans ({payment_type})")
         elif fraud_status == 'challenge':
             order.status = 'pending'
+            order.save()
     elif transaction_status in ['pending']:
         order.status = 'pending'
+        order.save()
     elif transaction_status in ['deny', 'cancel', 'expire']:
         order.status = 'cancelled'
+        order.save()
+        order.restore_stock()
+    else:
+        order.save()
 
-    order.save()
     return JsonResponse({'status': 'OK', 'message': 'Notification processed successfully'})
 
 
@@ -102,6 +109,7 @@ def midtrans_finish_view(request):
         if t_status in ['settlement', 'capture'] and fraud in ['accept', '']:
             order.status = 'confirmed'
             order.save()
+            order.deduct_stock()
             return JsonResponse({'status': 'success', 'order_status': order.status, 'message': 'Pembayaran berhasil dikonfirmasi!'})
         elif t_status == 'pending':
             order.status = 'pending'
@@ -112,7 +120,11 @@ def midtrans_finish_view(request):
     client_status = data.get('result_status', '')
     if client_status == 'success':
         order.status = 'confirmed'
+        p_type = data.get('result', {}).get('payment_type', '') or data.get('payment_type', '')
+        if p_type:
+            order.payment_type = p_type
         order.save()
+        order.deduct_stock()
         return JsonResponse({'status': 'success', 'order_status': order.status, 'message': 'Pembayaran berhasil dikonfirmasi!'})
 
     return JsonResponse({'status': 'ok', 'order_status': order.status})

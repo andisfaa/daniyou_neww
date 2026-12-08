@@ -32,7 +32,7 @@ from django.contrib.auth.models import User
 from django.contrib import messages
 from django.utils.text import slugify
 from django.utils import timezone
-from django.db.models import Sum, Count, Q
+from django.db.models import Sum, Count, Q, Max
 from django.conf import settings
 
 from .models import (
@@ -64,14 +64,26 @@ def admin_dashboard(request):
     # ── METRIK / KPI RINGKASAN ────────────────────────────────
     total_orders = Order.objects.count()
     pending_orders = Order.objects.filter(status='pending').count()
+    step1_count = pending_orders
+    step2_count = Order.objects.filter(status__in=['confirmed', 'processing']).count()
+    step3_count = Order.objects.filter(status__in=['ready', 'delivered']).count()
+    step4_count = Order.objects.filter(status='completed').count()
+    pending_attention_count = step1_count + step2_count
+    max_status_count = max(1, step1_count, step2_count, step3_count, step4_count)
+    step1_pct = round(step1_count / max_status_count * 100)
+    step2_pct = round(step2_count / max_status_count * 100)
+    step3_pct = round(step3_count / max_status_count * 100)
+    step4_pct = round(step4_count / max_status_count * 100)
+    top_sales_orders = Order.objects.all().order_by('-subtotal')[:5]
+
     confirmed_orders = Order.objects.filter(status__in=['confirmed', 'processing', 'ready', 'delivered']).count()
-    completed_orders = Order.objects.filter(status='completed').count()
+    completed_orders = step4_count
     total_revenue = Order.objects.filter(status__in=['confirmed', 'processing', 'ready', 'delivered', 'completed']).aggregate(
         total=Sum('subtotal')
     )['total'] or 0
 
     total_products = Product.objects.count()
-    active_products = Product.objects.filter(available=True).count()
+    active_products = Product.objects.filter(available=True, stock__gt=0).count()
     total_articles = Article.objects.count()
     published_articles = Article.objects.filter(status='published').count()
     total_testimonials = Testimonial.objects.count()
@@ -79,6 +91,56 @@ def admin_dashboard(request):
     total_users = User.objects.count()
     total_web_settings = WebSetting.objects.count()
     active_web_setting = WebSetting.get_active()
+
+    # ── SEMUA KOLEKSI DATA UNTUK ADMIN STUDIO TABS & CRUD ────────────────────────
+    orders_qs = Order.objects.all().prefetch_related('items', 'user').order_by('-created_at')
+    if status_filter and tab == 'pesanan':
+        orders_qs = orders_qs.filter(status=status_filter)
+    if q and tab in ['pesanan', 'ringkasan']:
+        orders_qs = orders_qs.filter(
+            Q(order_code__icontains=q) |
+            Q(customer_name__icontains=q) |
+            Q(customer_phone__icontains=q)
+        )
+
+    products_qs = Product.objects.all().prefetch_related('images', 'variants').order_by('-id')
+    if q and tab == 'produk':
+        products_qs = products_qs.filter(
+            Q(name__icontains=q) |
+            Q(category__icontains=q) |
+            Q(id_slug__icontains=q)
+        )
+
+    articles_qs = Article.objects.all().prefetch_related('tags', 'author').order_by('-created_at')
+    if status_filter and tab == 'artikel':
+        articles_qs = articles_qs.filter(status=status_filter)
+    if q and tab == 'artikel':
+        articles_qs = articles_qs.filter(
+            Q(title__icontains=q) |
+            Q(summary__icontains=q) |
+            Q(tags__name__icontains=q)
+        ).distinct()
+
+    testimonials_qs = Testimonial.objects.all().order_by('order', '-created_at')
+    if q and tab == 'testimoni':
+        testimonials_qs = testimonials_qs.filter(
+            Q(name__icontains=q) | Q(event__icontains=q) | Q(text__icontains=q)
+        )
+
+    gallery_qs = GalleryItem.objects.all().order_by('order', '-created_at')
+    if status_filter and tab == 'galeri':
+        gallery_qs = gallery_qs.filter(category=status_filter)
+    if q and tab == 'galeri':
+        gallery_qs = gallery_qs.filter(Q(title__icontains=q) | Q(category__icontains=q))
+
+    users_qs = User.objects.all().select_related('profile').order_by('-date_joined')
+    if q and tab == 'pengguna':
+        users_qs = users_qs.filter(
+            Q(username__icontains=q) |
+            Q(email__icontains=q) |
+            Q(first_name__icontains=q) |
+            Q(profile__phone_number__icontains=q)
+        )
 
     context = {
         'active_tab': tab,
@@ -89,6 +151,17 @@ def admin_dashboard(request):
         'pending_orders': pending_orders,
         'confirmed_orders': confirmed_orders,
         'completed_orders': completed_orders,
+        'pending_attention_count': pending_attention_count,
+        'in_delivery_orders': step3_count,
+        'step1_count': step1_count,
+        'step2_count': step2_count,
+        'step3_count': step3_count,
+        'step4_count': step4_count,
+        'step1_pct': step1_pct,
+        'step2_pct': step2_pct,
+        'step3_pct': step3_pct,
+        'step4_pct': step4_pct,
+        'top_sales_orders': top_sales_orders,
         'total_revenue': total_revenue,
         'total_products': total_products,
         'active_products': active_products,
@@ -100,81 +173,21 @@ def admin_dashboard(request):
         'total_web_settings': total_web_settings,
         'active_web_setting': active_web_setting,
         'web_settings_list': WebSetting.objects.all().order_by('-is_active', '-updated_at'),
-        'recent_orders': Order.objects.all().order_by('-created_at')[:8],
+        'recent_orders': Order.objects.all().prefetch_related('items', 'user').order_by('-created_at')[:8],
         'recent_articles': Article.objects.all().order_by('-created_at')[:5],
+        # Full collections for live tab switching without reloading
+        'orders': orders_qs,
+        'status_choices': Order.STATUS_CHOICES,
+        'products': products_qs,
+        'shape_choices': Product.SHAPE_CHOICES,
+        'articles': articles_qs,
+        'all_tags': ArticleTag.objects.all().order_by('name'),
+        'article_status_choices': Article.STATUS_CHOICES,
+        'testimonials': testimonials_qs,
+        'gallery_items': gallery_qs,
+        'gallery_categories': GalleryItem.CATEGORY_CHOICES,
+        'users_list': users_qs,
     }
-
-    # ── TAB: PESANAN ──────────────────────────────────────────
-    if tab == 'pesanan':
-        orders_qs = Order.objects.all().prefetch_related('items', 'user').order_by('-created_at')
-        if status_filter:
-            orders_qs = orders_qs.filter(status=status_filter)
-        if q:
-            orders_qs = orders_qs.filter(
-                Q(order_code__icontains=q) |
-                Q(customer_name__icontains=q) |
-                Q(customer_phone__icontains=q)
-            )
-        context['orders'] = orders_qs
-        context['status_choices'] = Order.STATUS_CHOICES
-
-    # ── TAB: PRODUK ───────────────────────────────────────────
-    elif tab == 'produk':
-        products_qs = Product.objects.all().prefetch_related('images').order_by('-id')
-        if q:
-            products_qs = products_qs.filter(
-                Q(name__icontains=q) |
-                Q(category__icontains=q) |
-                Q(id_slug__icontains=q)
-            )
-        context['products'] = products_qs
-        context['shape_choices'] = Product.SHAPE_CHOICES
-
-    # ── TAB: ARTIKEL ──────────────────────────────────────────
-    elif tab == 'artikel':
-        articles_qs = Article.objects.all().prefetch_related('tags', 'author').order_by('-created_at')
-        if status_filter:
-            articles_qs = articles_qs.filter(status=status_filter)
-        if q:
-            articles_qs = articles_qs.filter(
-                Q(title__icontains=q) |
-                Q(summary__icontains=q) |
-                Q(tags__name__icontains=q)
-            ).distinct()
-        context['articles'] = articles_qs
-        context['all_tags'] = ArticleTag.objects.all().order_by('name')
-        context['article_status_choices'] = Article.STATUS_CHOICES
-
-    # ── TAB: TESTIMONI ────────────────────────────────────────
-    elif tab == 'testimoni':
-        testimonials_qs = Testimonial.objects.all().order_by('order', '-created_at')
-        if q:
-            testimonials_qs = testimonials_qs.filter(
-                Q(name__icontains=q) | Q(event__icontains=q) | Q(text__icontains=q)
-            )
-        context['testimonials'] = testimonials_qs
-
-    # ── TAB: GALERI ───────────────────────────────────────────
-    elif tab == 'galeri':
-        gallery_qs = GalleryItem.objects.all().order_by('order', '-created_at')
-        if status_filter:
-            gallery_qs = gallery_qs.filter(category=status_filter)
-        if q:
-            gallery_qs = gallery_qs.filter(Q(title__icontains=q) | Q(category__icontains=q))
-        context['gallery_items'] = gallery_qs
-        context['gallery_categories'] = GalleryItem.CATEGORY_CHOICES
-
-    # ── TAB: PENGGUNA ─────────────────────────────────────────
-    elif tab == 'pengguna':
-        users_qs = User.objects.all().select_related('profile').order_by('-date_joined')
-        if q:
-            users_qs = users_qs.filter(
-                Q(username__icontains=q) |
-                Q(email__icontains=q) |
-                Q(first_name__icontains=q) |
-                Q(profile__phone_number__icontains=q)
-            )
-        context['users_list'] = users_qs
 
     return render(request, 'admin_dashboard.html', context)
 
@@ -185,17 +198,23 @@ def admin_dashboard(request):
 
 @staff_required
 def admin_order_update_status(request, order_id):
-    """Update status pesanan dan catatan admin."""
+    """Update status pesanan dan catatan admin, sambil sinkronkan stok."""
     if request.method == 'POST':
         order = get_object_or_404(Order, id=order_id)
         new_status = request.POST.get('status', '').strip()
         admin_notes = request.POST.get('admin_notes', '').strip()
 
+        old_status = order.status
         if new_status in dict(Order.STATUS_CHOICES):
             order.status = new_status
         if admin_notes:
             order.admin_notes = admin_notes
         order.save()
+
+        if new_status == 'cancelled' and old_status != 'cancelled':
+            order.restore_stock()
+        elif new_status in dict(Order.STATUS_CHOICES) and new_status != 'cancelled' and not order.stock_deducted:
+            order.deduct_stock()
 
         messages.success(request, f"Status pesanan {order.order_code} berhasil diubah menjadi: {order.get_status_display()}.")
     return redirect(f"/admin-dashboard/?tab=pesanan")
@@ -315,7 +334,7 @@ def admin_article_delete(request, article_id):
 
 @staff_required
 def admin_product_save(request):
-    """Tambah atau edit produk lengkap dengan ImageField dan checkbox ketersediaan."""
+    """Tambah atau edit produk lengkap: gambar & galeri, harga, jenis papan, varian, stok, status, dan mode edit tulisan."""
     if request.method == 'POST':
         product_id = request.POST.get('product_id', '').strip()
         name = request.POST.get('name', '').strip()
@@ -323,7 +342,7 @@ def admin_product_save(request):
         size = request.POST.get('size', '').strip()
         price = request.POST.get('price', '0').strip()
         shape = request.POST.get('shape', 'round').strip()
-        stock = request.POST.get('stock', '10').strip()
+        stock = request.POST.get('stock', '0').strip()
         description = request.POST.get('description', '').strip()
         gradient = request.POST.get('gradient', 'linear-gradient(135deg, #FFB6C1 0%, #FF69B4 100%)').strip()
 
@@ -332,17 +351,19 @@ def admin_product_save(request):
             return redirect('/admin-dashboard/?tab=produk')
 
         try:
-            price_val = int(price)
-            stock_val = int(stock)
+            price_val = max(0, int(price))
         except ValueError:
             price_val = 50000
-            stock_val = 10
+        try:
+            stock_val = max(0, int(stock))
+        except ValueError:
+            stock_val = 0
 
         if product_id:
             product = get_object_or_404(Product, id=product_id)
             is_new = False
         else:
-            id_slug = slugify(name)
+            id_slug = slugify(name) or 'produk'
             base_slug = id_slug
             c = 1
             while Product.objects.filter(id_slug=id_slug).exists():
@@ -355,43 +376,121 @@ def admin_product_save(request):
         product.category = category or 'Papan Akrilik'
         product.size = size or 'Diameter 40cm'
         product.price = price_val
-        product.shape = shape
+        product.shape = shape or 'round'
         product.stock = stock_val
         product.description = description
         product.gradient = gradient
-        # Ketersediaan tidak ditimpa di form modal (dikelola langsung melalui tombol di tabel produk)
 
-        # Handle foto langsung ke ImageField produk
+        # Status Aktif / Nonaktif (otomatis nonaktif jika stok <= 0 tanpa dihapus)
+        if 'status_section_present' in request.POST:
+            requested_available = ('available' in request.POST)
+        else:
+            requested_available = True if is_new else product.available
+        product.available = bool(requested_available and stock_val > 0)
+
+        # Mode Edit / Live Preview Tulisan di Gambar Papan
+        if 'text_mode_section_present' in request.POST:
+            product.allow_text_preview = ('allow_text_preview' in request.POST)
+
+        # Daftar Jenis Papan Apa Saja (checkboxes + custom comma-separated)
+        if 'board_types_section_present' in request.POST:
+            selected_types = [t.strip() for t in request.POST.getlist('board_types') if t.strip()]
+            custom_raw = request.POST.get('custom_board_types', '')
+            if custom_raw:
+                for item in custom_raw.split(','):
+                    clean_item = item.strip()
+                    if clean_item and clean_item not in selected_types:
+                        selected_types.append(clean_item)
+            # Deduplicate preserving order
+            dedup_types = []
+            for t in selected_types:
+                if t not in dedup_types:
+                    dedup_types.append(t)
+            if not dedup_types:
+                dedup_types = [dict(Product.SHAPE_CHOICES).get(product.shape, 'Bulat')]
+            product.board_types = dedup_types
+
+        # Fitur Sewa ("Termasuk dalam Sewa")
+        if 'features_text' in request.POST:
+            feat_lines = [ln.strip() for ln in request.POST.get('features_text', '').splitlines() if ln.strip()]
+            product.features = feat_lines
+
+        # Foto Utama
+        if request.POST.get('remove_main_image') == '1':
+            product.image = None
         if 'image' in request.FILES:
             product.image = request.FILES['image']
-            product.save()
 
-            # Juga simpan referensi ke ProductImage jika diperlukan
-            if product.image:
+        product.save()
+
+        # Hapus foto galeri yang dipilih untuk dihapus
+        delete_img_ids = [int(i) for i in request.POST.getlist('delete_image_ids') if str(i).isdigit()]
+        if delete_img_ids:
+            ProductImage.objects.filter(product=product, id__in=delete_img_ids).delete()
+
+        # Upload multiple foto galeri tambahan
+        gallery_files = request.FILES.getlist('gallery_images')
+        if gallery_files:
+            max_order = product.images.aggregate(m=Max('order'))['m']
+            next_order = (max_order + 1) if max_order is not None else 0
+            for idx, f in enumerate(gallery_files):
                 ProductImage.objects.create(
                     product=product,
-                    image=product.image,
-                    path=product.image.url,
-                    order=0
+                    image=f,
+                    order=next_order + idx
                 )
-        else:
-            product.save()
+
+        # Kelola Varian Produk (Warna, Layout, Model, Tambahan Harga)
+        if 'variant_section_present' in request.POST:
+            v_keys = request.POST.getlist('variant_key')
+            v_vals = request.POST.getlist('variant_value')
+            v_prices = request.POST.getlist('variant_extra_price')
+            product.variants.all().delete()
+            new_variants = []
+            for i in range(max(len(v_keys), len(v_vals))):
+                vk = (v_keys[i] if i < len(v_keys) else '').strip()
+                vv = (v_vals[i] if i < len(v_vals) else '').strip()
+                vp_raw = (v_prices[i] if i < len(v_prices) else '0').strip()
+                if vk and vv:
+                    try:
+                        vp = int(vp_raw) if vp_raw else 0
+                    except ValueError:
+                        vp = 0
+                    new_variants.append(ProductVariant(product=product, key=vk, value=vv, extra_price=vp))
+            if new_variants:
+                ProductVariant.objects.bulk_create(new_variants)
 
         action_word = "ditambahkan" if is_new else "diperbarui"
-        messages.success(request, f"Produk '{product.name}' berhasil {action_word}!")
+        extra_note = " (Stok 0: produk otomatis dinonaktifkan, tidak terhapus)." if product.stock <= 0 else ""
+        messages.success(request, f"Produk '{product.name}' berhasil {action_word}!{extra_note}")
 
     return redirect('/admin-dashboard/?tab=produk')
 
 
 @staff_required
 def admin_product_toggle(request, product_id):
-    """Toggle ketersediaan produk (Tersedia / Habis)."""
+    """Toggle status aktif/nonaktif produk."""
     if request.method == 'POST':
         product = get_object_or_404(Product, id=product_id)
-        product.available = not product.available
+        if not product.available and (product.stock or 0) <= 0:
+            messages.error(request, f"Produk '{product.name}' tidak dapat diaktifkan karena stoknya masih 0. Tambahkan stok terlebih dahulu di Edit.")
+        else:
+            product.available = not product.available
+            product.save()
+            status_txt = "Aktif" if product.available else "Nonaktif"
+            messages.success(request, f"Status produk '{product.name}' diubah menjadi: {status_txt}.")
+    return redirect('/admin-dashboard/?tab=produk')
+
+
+@staff_required
+def admin_product_toggle_text_mode(request, product_id):
+    """Toggle mode edit / live preview tulisan pada foto produk."""
+    if request.method == 'POST':
+        product = get_object_or_404(Product, id=product_id)
+        product.allow_text_preview = not product.allow_text_preview
         product.save()
-        status_txt = "Tersedia" if product.available else "Tidak Tersedia"
-        messages.success(request, f"Status produk '{product.name}' diubah menjadi: {status_txt}.")
+        mode_txt = "Aktif (Live Preview Tulisan)" if product.allow_text_preview else "Nonaktif (Pembeli Isi Form Saja)"
+        messages.success(request, f"Mode edit tulisan untuk '{product.name}' diubah menjadi: {mode_txt}.")
     return redirect('/admin-dashboard/?tab=produk')
 
 
@@ -683,6 +782,9 @@ def admin_web_setting_save(request):
         setting.announcement_text = request.POST.get('announcement_text', '').strip()
         setting.announcement_link = request.POST.get('announcement_link', '').strip()
 
+        # Mode Kustomisasi Interaktif (Live Preview Mandiri vs Dikustomisasi Admin)
+        setting.customization_mode_active = ('customization_mode_active' in request.POST)
+
         # Tema & Warna
         setting.primary_color = request.POST.get('primary_color', '#715330').strip() or '#715330'
         setting.primary_hover = request.POST.get('primary_hover', '#543c22').strip() or '#543c22'
@@ -703,6 +805,37 @@ def admin_web_setting_save(request):
             setting.footer_logo = request.FILES['footer_logo']
         elif request.POST.get('remove_footer_logo') == '1':
             setting.footer_logo = None
+
+        # Simpan seluruh extra_settings (16 grup konfigurasi Website Settings)
+        extra = dict(setting.extra_settings or {})
+        known_extra_keys = [
+            'navHome', 'navAbout', 'navShop', 'navArticles', 'navTracking', 'navContact',
+            'hours', 'whatsapp_link', 'heroHighlight', 'heroLine3', 'heroNote',
+            'homeExploreEyebrow', 'homeExploreTitle', 'homeExploreDescription',
+            'homeCardAboutTitle', 'homeCardAboutDesc', 'homeCardAboutCta',
+            'homeCardShopTitle', 'homeCardShopDesc', 'homeCardShopCta',
+            'homeCardArticlesTitle', 'homeCardArticlesDesc', 'homeCardArticlesCta',
+            'homeCardTrackingTitle', 'homeCardTrackingDesc', 'homeCardTrackingCta',
+            'homeCardContactTitle', 'homeCardContactDesc', 'homeCardContactCta',
+            'aboutEyebrow', 'aboutTitle', 'aboutParagraph1', 'aboutParagraph2',
+            'shopEyebrow', 'shopTitle', 'shopDescription', 'customEyebrow', 'customTitle', 'customDescription',
+            'articlesEyebrow', 'articlesTitle', 'articlesDescription',
+            'trackingEyebrow', 'trackingTitle', 'trackingDescription',
+            'contactEyebrow', 'contactTitle', 'contactDescription',
+            'footerSignature', 'footerConnectText', 'footerCol1Title', 'footerExploreHome',
+            'footerExploreAbout', 'footerExploreShop', 'footerExploreJournal',
+            'footerCol2Title', 'footerHelpTrack', 'footerHelpCustom', 'footerHelpContact',
+            'footerHelpFaq', 'footerCol3Title', 'footerCopyright', 'footerBottomTagline',
+            'colorInk', 'colorCream', 'colorAccent'
+        ]
+        for key in known_extra_keys:
+            if key in request.POST:
+                extra[key] = request.POST.get(key, '').strip()
+
+        for chk in ['showHomeExplore', 'showHomeReviews', 'showHomeGallery', 'footerShowWhatsapp']:
+            extra[chk] = (chk in request.POST)
+
+        setting.extra_settings = extra
 
         setting.save()
         action_word = "dibuat" if is_new else "diperbarui"

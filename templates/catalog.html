@@ -1,347 +1,234 @@
 {% extends 'base.html' %}
 {% load static store_extras %}
-{% block title %}Katalog Papan Akrilik — DaniyouStuff.co{% endblock %}
+
+{% block title %}Shop Collection — DaniyouStuff.co{% endblock %}
 
 {% block content %}
-<div class="catalog-page">
+<div class="route-page active" data-route-page="shop" id="page-shop">
 
-<!-- Hero -->
-<div class="catalog-hero">
-  <div class="catalog-hero__orb catalog-hero__orb--1"></div>
-  <div class="catalog-hero__orb catalog-hero__orb--2"></div>
-  <div style="position:relative;z-index:1">
-    <div class="section-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:5px;"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg> Koleksi Lengkap</div>
-    <h1 class="section-title" style="font-size:clamp(1.8rem,4vw,2.8rem)">Katalog Papan Akrilik</h1>
-    <p class="section-desc" style="margin-bottom:0">Temukan papan akrilik aesthetic sempurna untuk momen spesialmu</p>
-  </div>
-</div>
-
-<!-- Layout -->
-<div class="catalog-layout">
-
-  <!-- ─── SIDEBAR ─── -->
-  <aside class="catalog-sidebar" id="filterSidebar">
-    <div class="catalog-sidebar__title">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="11" y1="18" x2="13" y2="18"/></svg>
-      Filter & Kategori
-    </div>
-
-    <!-- Kategori -->
-    <div class="catalog-sidebar__section">
-      <div class="catalog-sidebar__label">Kategori</div>
-      {% for cat in categories %}
-      <a href="{% url 'catalog' %}?category={{ cat.slug }}&search={{ search }}&sort={{ sort_by }}"
-         class="catalog-cat-btn {% if category == cat.slug %}active{% endif %}">
-        <span>{{ cat.name }}</span>
-        <span class="catalog-cat-count">{{ cat.count }}</span>
-      </a>
-      {% endfor %}
-    </div>
-
-    <!-- Toggle tersedia -->
-    <div class="catalog-sidebar__section">
-      <div class="catalog-sidebar__label">Ketersediaan</div>
-      <label class="toggle-switch">
-        <input type="checkbox" class="toggle-switch__input" id="availableToggle" {% if available_only %}checked{% endif %}>
-        <div class="toggle-switch__track">
-          <div class="toggle-switch__thumb"></div>
+  <!-- ═══════════════════════════════════════════
+       COLLECTION HERO & HEADER
+  ═══════════════════════════════════════════ -->
+  <section class="section shop-section" id="shop" style="padding-top:64px;">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow" data-reveal>The collection</div>
+          <h2 data-reveal>Find your <em>little something.</em></h2>
         </div>
-        <span class="toggle-switch__label">Tersedia saja</span>
-      </label>
-    </div>
+        <p data-reveal>Setiap papan punya cerita. Pilih desain favoritmu, lalu personalisasi ucapan agar terasa lebih dekat dan bermakna.</p>
+      </div>
 
-    <!-- Harga Sewa -->
-    <div class="catalog-sidebar__section">
-      <div class="catalog-sidebar__label">Harga Sewa</div>
-      <div class="price-info-card">
-        {% for p in all_products %}
-        <div class="price-info-row">
-          <span class="price-info-name">{{ p.name }}</span>
-          <span class="price-info-price">{{ p.price|format_price }}</span>
+      <!-- Filter Pills & Search Tools -->
+      <div class="shop-tools" data-reveal>
+        <div class="filter-pills" id="catalogFilterPills">
+          <a href="{% url 'catalog' %}" class="pill {% if not category or category == 'all' %}active{% endif %}">All collection</a>
+          {% for cat in categories %}
+            {% if cat.slug != 'all' %}
+              <a href="{% url 'catalog' %}?category={{ cat.name }}" class="pill {% if category == cat.name %}active{% endif %}">{{ cat.name }}</a>
+            {% endif %}
+          {% endfor %}
         </div>
+
+        <form method="GET" action="{% url 'catalog' %}" class="shop-search" style="margin-left:auto;">
+          <input aria-label="Cari produk" name="search" id="catalogSearchInput" value="{{ search|default:'' }}" placeholder="Cari produk favoritmu..." type="search"/>
+          {% if category and category != 'all' %}
+            <input type="hidden" name="category" value="{{ category }}">
+          {% endif %}
+          <button type="submit" style="position:absolute;right:10px;top:10px;background:none;border:none;cursor:pointer;color:var(--muted);">
+            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
+          </button>
+        </form>
+      </div>
+
+      {% if not web_settings.customization_mode_active %}
+      <!-- Notice jika Mode Kustomisasi Mandiri sedang Nonaktif di Admin -->
+      <div style="background:#fffcf7;border:1px solid #ebd9c8;border-left:4px solid var(--brown);padding:12px 18px;border-radius:8px;margin-top:20px;display:flex;align-items:center;gap:12px;font-size:12.5px;color:#5a432f;">
+        <span style="font-size:20px;line-height:1;">✨</span>
+        <div>
+          Pilihan bentuk dan warna pada katalog di bawah adalah <strong>contoh referensi desain</strong>. Anda tetap dapat memasukkan teks nama &amp; ucapan yang diinginkan, yang nantinya akan <strong>dikustomisasi dan ditata langsung secara profesional oleh Admin DaniyouStuff</strong>.
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Product Grid -->
+      <div class="product-grid" id="catalogProductGrid" style="margin-top:32px;">
+        {% for p in products %}
+          <div class="product-card" data-category="{{ p.category }}" data-product-id="{{ p.id }}" data-product-name="{{ p.name }}" data-product-price="{{ p.price }}" data-product-image="{{ p.image }}" data-selected-shape="{{ p.shape|default:'arch' }}" data-selected-color="Ivory Cream" data-reveal>
+            <!-- 1. GAMBAR PRODUK DENGAN AKRILIK SHAPE -->
+            <div class="product-thumb">
+              {% if 'kubah' in p.id or 'bulat' in p.id %}
+                <span class="product-badge">BESTSELLER</span>
+              {% elif 'flowerbox' in p.id %}
+                <span class="product-badge">NEW</span>
+              {% endif %}
+              <div class="product-art" id="art-{{ p.id }}" data-shape="{{ p.shape }}" style="{% if p.image %}background-image:url('{{ p.image }}');background-size:cover;background-position:center 25%;{% endif %}">
+                {% if not p.image %}
+                  <div class="art-inner">
+                    <span class="art-flower">❀</span>
+                    <strong class="art-name">{{ p.name }}</strong>
+                    <span class="art-caption">DaniyouStuff</span>
+                    <span class="art-mini">with love</span>
+                  </div>
+                {% endif %}
+              </div>
+            </div>
+
+            <!-- 2. NAMA, HARGA (UKURAN TEKS LEBIH BESAR DARI NAMA), PILIHAN PAPAN DAN WARNA -->
+            <div class="product-card-info">
+              <!-- Nama Produk -->
+              <h3 class="product-card-title">
+                <a href="{% url 'product_detail' p.id %}">{{ p.name }}</a>
+              </h3>
+
+              <!-- Harga Produk (Font-size lebih besar dari nama produk) -->
+              <div class="product-card-price">
+                Rp{{ p.price|intcomma_id }}
+              </div>
+
+              <!-- Pilihan Papan & Warna (Jika diklik langsung berubah tanpa masuk ke detail) -->
+              <div class="card-options-strip">
+                <!-- Pilihan Papan -->
+                <div class="card-swatches-group">
+                  <span class="card-swatch-label">{% if not web_settings.customization_mode_active %}Contoh:{% else %}Papan:{% endif %}</span>
+                  <div class="shape-swatches">
+                    {% for btype in p.board_types %}
+                      <button type="button" class="shape-pill {% if p.shape == 'round' and 'bulat' in btype|lower %}active{% elif p.shape == 'dome' or p.shape == 'arch' %}{% if 'kubah' in btype|lower %}active{% endif %}{% elif p.shape == 'rect' or p.shape == 'large' %}{% if 'persegi' in btype|lower or 'besar' in btype|lower %}active{% endif %}{% elif p.shape == 'box' or p.shape == 'flowerbox' %}{% if 'flowerbox' in btype|lower or 'box' in btype|lower %}active{% endif %}{% endif %}" data-shape="{{ btype }}" onclick="window.selectCardShape('{{ p.id }}', '{{ btype|escapejs }}', this)">{{ btype }}</button>
+                    {% endfor %}
+                  </div>
+                </div>
+
+                <!-- Pilihan Warna -->
+                <div class="card-swatches-group">
+                  <span class="card-swatch-label">{% if not web_settings.customization_mode_active %}Warna:{% else %}Warna:{% endif %}</span>
+                  <div class="color-swatches">
+                    <button type="button" class="color-dot active" style="background:#e8dfd1;border-color:#c7b9a5;" data-color="Ivory Cream" onclick="window.selectCardColor('{{ p.id }}', 'Ivory Cream', '#e8dfd1', this)" title="Ivory Cream"></button>
+                    <button type="button" class="color-dot" style="background:#d49b8a;" data-color="Terracotta Red" onclick="window.selectCardColor('{{ p.id }}', 'Terracotta Red', '#d49b8a', this)" title="Terracotta Red"></button>
+                    <button type="button" class="color-dot" style="background:#e8b4b8;" data-color="Blush Pink" onclick="window.selectCardColor('{{ p.id }}', 'Blush Pink', '#e8b4b8', this)" title="Blush Pink"></button>
+                    <button type="button" class="color-dot" style="background:#98a886;" data-color="Sage Green" onclick="window.selectCardColor('{{ p.id }}', 'Sage Green', '#98a886', this)" title="Sage Green"></button>
+                    <button type="button" class="color-dot" style="background:#3d5a80;" data-color="Classic Navy" onclick="window.selectCardColor('{{ p.id }}', 'Classic Navy', '#3d5a80', this)" title="Classic Navy"></button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tombol Add, Beli, dan Lihat Detail Baru Muncul Ketika Hover / Klik Card (TIDAK MENUTUPI GAMBAR) -->
+              <div class="product-card-actions">
+                <div class="actions-row-main">
+                  <button type="button" class="action-btn action-add" onclick="window.flyAddToCart('{{ p.id }}', this, event)" title="Tambah ke Keranjang">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+                    <span>+ Keranjang</span>
+                  </button>
+                  <a href="{% url 'product_detail' p.id %}" class="action-btn action-buy" title="Beli Langsung (Kustomisasi &amp; Checkout)">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+                    <span>Beli</span>
+                  </a>
+                </div>
+                <a href="{% url 'product_detail' p.id %}" class="action-btn action-detail" title="Lihat Halaman Detail Produk">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                  <span>Detail</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        {% empty %}
+          <div style="grid-column:1/-1;text-align:center;padding:64px 24px;color:var(--muted);">
+            <p style="font-size:16px;font-family:var(--serif);color:var(--ink);">Tidak ada produk yang cocok dengan pencarian.</p>
+            <a href="{% url 'catalog' %}" class="btn btn-small" style="margin-top:12px;">Reset Filter</a>
+          </div>
         {% endfor %}
       </div>
     </div>
+  </section>
 
-    <!-- Mini Calendar -->
-    <div class="catalog-sidebar__section">
-      <div class="catalog-sidebar__label">PILIH TANGGAL</div>
-      <div class="mini-calendar" id="miniCalendar">
-        <div class="mini-calendar__header">
-          <button class="mini-calendar__nav" id="calPrev" type="button" aria-label="Bulan sebelumnya">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"></polyline></svg>
-          </button>
-          <span class="mini-calendar__month" id="calMonth"></span>
-          <button class="mini-calendar__nav" id="calNext" type="button" aria-label="Bulan berikutnya">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
-          </button>
-        </div>
-        <div class="mini-calendar__weekdays">
-          <div class="mini-calendar__weekday">Min</div>
-          <div class="mini-calendar__weekday">Sen</div>
-          <div class="mini-calendar__weekday">Sel</div>
-          <div class="mini-calendar__weekday">Rab</div>
-          <div class="mini-calendar__weekday">Kam</div>
-          <div class="mini-calendar__weekday">Jum</div>
-          <div class="mini-calendar__weekday">Sab</div>
-        </div>
-        <div class="mini-calendar__grid" id="calDays"></div>
-        <div class="mini-calendar__selected-info" id="calSelectedInfo" style="display:none"></div>
-      </div>
-    </div>
-  </aside>
-
-  <!-- ─── MAIN ─── -->
-  <div class="catalog-main">
-    <!-- Toolbar -->
-    <div class="catalog-toolbar">
-      <form class="catalog-search-wrap" method="GET" action="{% url 'catalog' %}" id="searchForm">
-        <svg class="catalog-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-        <input type="text" class="catalog-search" name="search" value="{{ search }}" placeholder="Cari papan akrilik..." id="searchInput">
-        <input type="hidden" name="category" value="{{ category }}">
-        <input type="hidden" name="sort" value="{{ sort_by }}">
-        <input type="hidden" name="available" id="availableHidden" value="{% if available_only %}1{% else %}0{% endif %}">
-      </form>
-      <select class="catalog-sort" id="sortSelect">
-        <option value="default" {% if sort_by == 'default' %}selected{% endif %}>Default</option>
-        <option value="price-asc" {% if sort_by == 'price-asc' %}selected{% endif %}>Harga: Terendah</option>
-        <option value="price-desc" {% if sort_by == 'price-desc' %}selected{% endif %}>Harga: Tertinggi</option>
-        <option value="name-asc" {% if sort_by == 'name-asc' %}selected{% endif %}>Nama: A-Z</option>
-      </select>
-    </div>
-
-    <!-- Active Filter Tags -->
-    {% if search or category != 'all' or available_only %}
-    <div class="catalog-filter-tags">
-      {% if search %}
-      <span class="filter-tag">
-        🔍 "{{ search }}"
-        <a href="{% url 'catalog' %}" class="filter-tag__remove">✕</a>
-      </span>
-      {% endif %}
-      {% if category != 'all' %}
-      <span class="filter-tag">
-        📂 {{ category }}
-        <a href="{% url 'catalog' %}" class="filter-tag__remove">✕</a>
-      </span>
-      {% endif %}
-      {% if available_only %}
-      <span class="filter-tag">
-        ✓ Tersedia
-        <a href="{% url 'catalog' %}" class="filter-tag__remove">✕</a>
-      </span>
-      {% endif %}
-      <a href="{% url 'catalog' %}" class="filter-tag" style="background:rgba(229,57,53,0.1);color:#C62828">
-        🗑 Hapus Semua Filter
-      </a>
-    </div>
-    {% endif %}
-
-    <p class="catalog-results-info">Menampilkan <strong>{{ products | length }}</strong> produk{% if search %} untuk "{{ search }}"{% endif %}</p>
-
-    <!-- Product Grid -->
-    {% if products %}
-    <div class="catalog-grid">
-      {% for product in products %}
-      <div class="product-card">
-        <a href="{% url 'product_detail' product.id %}" class="product-card__image-wrap" style="text-decoration:none;display:block;">
-          <img src="{% product_img product %}" alt="{{ product.name }}" loading="lazy">
-          <div class="product-card__badge {% if not product.available %}product-card__badge--unavailable{% endif %}">
-            {% if product.available %}✓ Tersedia{% else %}Tidak Tersedia{% endif %}
+  <!-- ═══════════════════════════════════════════
+       CUSTOM ORDER SECTION ("MAKE IT YOURS")
+  ═══════════════════════════════════════════ -->
+  <section class="section custom-section" id="custom" style="background:#f4ede1;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:72px;">
+    <div class="container custom-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center;">
+      <div class="custom-copy" data-reveal>
+        <div class="eyebrow">Your words, your design</div>
+        <h2 style="font:400 clamp(32px,3.8vw,46px)/1.1 var(--serif);margin:12px 0 16px;color:var(--ink);">Make it <em>yours.</em></h2>
+        <p style="color:#786653;font-size:13px;line-height:1.8;margin-bottom:28px;">
+          Punya ucapan sendiri atau referensi desain tertentu? Ceritakan ide yang kamu punya. Pilih model papan, tulis pesan personal, dan biarkan kami bantu mewujudkannya.
+        </p>
+        <div class="feature-row" style="display:flex;gap:24px;margin-bottom:32px;">
+          <div>
+            <strong style="font:500 14px var(--serif);color:var(--ink);display:block;">Bebas Custom Teks</strong>
+            <small style="color:var(--muted);font-size:10px;">Nama, gelar, tanggal, kutipan</small>
           </div>
-        </a>
-        <div class="product-card__body">
-          <div class="product-card__cat">{{ product.category }}</div>
-          <h3 class="product-card__name"><a href="{% url 'product_detail' product.id %}" style="color:inherit;text-decoration:none;">{{ product.name }}</a></h3>
-          <div class="product-card__meta">
-            <span class="product-card__size">{{ product.size }}</span>
-            <span>•</span>
-            <span>{{ product.variants | length }} varian</span>
-          </div>
-          <div class="stars" style="margin-bottom:12px">⭐⭐⭐⭐⭐ <span style="color:#888;font-size:0.75rem">(5.0)</span></div>
-          <div class="product-card__footer">
-            <div class="product-card__price">
-              <span class="product-card__price-val">{{ product.price|format_price }}</span>
-              <span class="product-card__unit">/sewa</span>
-            </div>
-            <a href="{% url 'product_detail' product.id %}" class="product-card__btn" title="Pilih varian & sewa papan">
-              Pilih &amp; Sewa
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
-            </a>
+          <div>
+            <strong style="font:500 14px var(--serif);color:var(--ink);display:block;">Palet Bunga Pilihan</strong>
+            <small style="color:var(--muted);font-size:10px;">Bisa request warna favorit</small>
           </div>
         </div>
       </div>
-      {% endfor %}
+
+      <!-- Quick Interactive Customizer Card -->
+      <div class="dash-panel" style="background:#fffdfa;border:1px solid var(--line);padding:32px;" data-reveal>
+        <div class="eyebrow" style="margin-bottom:8px">Interactive Preview</div>
+        <h3 style="font:400 20px var(--serif);margin:0 0 20px;color:var(--ink)">Pesan Papan Custom Langsung</h3>
+        <div class="modal-fields" style="display:grid;gap:14px;">
+          <div class="field">
+            <label style="font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);display:block;margin-bottom:4px;">Bentuk Papan</label>
+            <select id="catalogCustomShape" style="width:100%;padding:10px;border:1px solid var(--line);background:#fff;">
+              {% for p in all_products %}
+                <option value="{{ p.id }}">{{ p.name }} (Rp{{ p.price|intcomma_id }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label style="font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);display:block;margin-bottom:4px;">Nama Penerima</label>
+            <input id="catalogCustomName" placeholder="Contoh: Happy Graduation, Andi Sifa!" style="width:100%;padding:10px;border:1px solid var(--line);"/>
+          </div>
+          <div class="field">
+            <label style="font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);display:block;margin-bottom:4px;">Pesan / Ucapan Singkat</label>
+            <textarea id="catalogCustomMsg" rows="2" placeholder="Tuliskan ucapan yang ingin dicetak..." style="width:100%;padding:10px;border:1px solid var(--line);"></textarea>
+          </div>
+          <button type="button" class="btn" id="catalogCustomSubmit" style="width:100%;margin-top:8px;">
+            Lanjutkan ke Pemesanan →
+          </button>
+        </div>
+      </div>
     </div>
-    {% else %}
-    <div class="catalog-empty">
-      <div class="catalog-empty__icon">🔍</div>
-      <h3 class="catalog-empty__title">Produk Tidak Ditemukan</h3>
-      <p class="catalog-empty__desc">Coba ubah kata kunci atau filter pencarianmu.</p>
-      <a href="{% url 'catalog' %}" class="btn btn-primary" style="margin-top:20px">Reset Filter</a>
-    </div>
-    {% endif %}
-  </div>
-</div>
+  </section>
+
 </div>
 {% endblock %}
 
-{% block scripts %}
+{% block extra_js %}
 <script>
-// Sort change → submit form
-document.getElementById('sortSelect').addEventListener('change', function() {
-  const form = document.getElementById('searchForm');
-  const sortInput = form.querySelector('[name="sort"]');
-  if (sortInput) sortInput.value = this.value;
-  else {
-    const inp = document.createElement('input');
-    inp.type = 'hidden'; inp.name = 'sort'; inp.value = this.value;
-    form.appendChild(inp);
+  window.DY_PRODUCTS = [
+    {% for p in all_products %}
+      {
+        id: '{{ p.id }}',
+        pk: '{{ p.pk }}',
+        name: '{{ p.name|escapejs }}',
+        category: '{{ p.category|escapejs }}',
+        price: {{ p.price|default:0 }},
+        shape: '{{ p.shape|default:"arch" }}',
+        image: '{{ p.image|default:"" }}',
+        badge: '{{ p.badge|default:"" }}',
+        allow_text_preview: {% if p.allow_text_preview %}true{% else %}false{% endif %},
+        description: '{{ p.description|escapejs }}'
+      }{% if not forloop.last %},{% endif %}
+    {% endfor %}
+  ];
+
+  var customBtn = document.getElementById('catalogCustomSubmit');
+  if (customBtn) {
+    customBtn.addEventListener('click', function () {
+      var shapeSlug = document.getElementById('catalogCustomShape')?.value || 'papan-kubah';
+      var name = document.getElementById('catalogCustomName')?.value || '';
+      var msg = document.getElementById('catalogCustomMsg')?.value || '';
+
+      window.openCustomizeModal(shapeSlug);
+      setTimeout(function () {
+        var recEl = document.getElementById('customRecipient');
+        var msgEl = document.getElementById('customMessage');
+        if (recEl && name) recEl.value = name;
+        if (msgEl && msg) msgEl.value = msg;
+      }, 100);
+    });
   }
-  form.submit();
-});
-
-// Available toggle
-document.getElementById('availableToggle').addEventListener('change', function() {
-  document.getElementById('availableHidden').value = this.checked ? 'true' : 'false';
-  document.getElementById('searchForm').submit();
-});
-
-// Search on Enter
-document.getElementById('searchInput').addEventListener('keydown', function(e) {
-  if (e.key === 'Enter') document.getElementById('searchForm').submit();
-});
-
-// ── Mini Calendar ──
-(function() {
-  const today = new Date();
-  let year = today.getFullYear();
-  let month = today.getMonth();
-  let selectedDay = today.getDate();
-  let selectedMonth = today.getMonth();
-  let selectedYear = today.getFullYear();
-  const MONTHS = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
-
-  function updateSelectedInfo() {
-    const info = document.getElementById('calSelectedInfo');
-    if (selectedDay) {
-      info.style.display = 'block';
-      info.textContent = `Tanggal dipilih: ${selectedDay} ${MONTHS[selectedMonth]} ${selectedYear}`;
-    } else {
-      info.style.display = 'none';
-    }
-  }
-
-  function renderCalendar() {
-    document.getElementById('calMonth').textContent = `${MONTHS[month]} ${year}`;
-    const daysContainer = document.getElementById('calDays');
-    daysContainer.innerHTML = '';
-
-    const firstDay = new Date(year, month, 1).getDay(); // 0 is Sunday (Min)
-    const daysInMonth = new Date(year, month + 1, 0).getDate();
-    const prevMonthDays = new Date(year, month, 0).getDate();
-
-    // 1. Previous month trailing days
-    for (let i = firstDay - 1; i >= 0; i--) {
-      const d = document.createElement('button');
-      d.type = 'button';
-      d.className = 'mini-calendar__day mini-calendar__day--other';
-      const prevDateNum = prevMonthDays - i;
-      d.textContent = prevDateNum;
-      d.addEventListener('click', () => {
-        month--;
-        if (month < 0) { month = 11; year--; }
-        selectedDay = prevDateNum;
-        selectedMonth = month;
-        selectedYear = year;
-        renderCalendar();
-        updateSelectedInfo();
-        showToast(`Tanggal ${selectedDay} ${MONTHS[selectedMonth]} ${selectedYear} dipilih`, 'info');
-      });
-      daysContainer.appendChild(d);
-    }
-
-    // 2. Current month days
-    for (let i = 1; i <= daysInMonth; i++) {
-      const d = document.createElement('button');
-      d.type = 'button';
-      d.className = 'mini-calendar__day';
-      if (i === today.getDate() && month === today.getMonth() && year === today.getFullYear()) {
-        d.classList.add('mini-calendar__day--today');
-      }
-      if (i === selectedDay && month === selectedMonth && year === selectedYear) {
-        d.classList.add('mini-calendar__day--selected');
-      }
-      d.textContent = i;
-      d.addEventListener('click', () => {
-        selectedDay = i;
-        selectedMonth = month;
-        selectedYear = year;
-        renderCalendar();
-        updateSelectedInfo();
-        showToast(`Tanggal ${i} ${MONTHS[month]} ${year} dipilih`, 'info');
-      });
-      daysContainer.appendChild(d);
-    }
-
-    // 3. Next month trailing days (completes rows of 7, 35 or 42 cells total)
-    const renderedSoFar = firstDay + daysInMonth;
-    const totalCells = renderedSoFar > 35 ? 42 : 35;
-    const nextDaysCount = totalCells - renderedSoFar;
-
-    for (let i = 1; i <= nextDaysCount; i++) {
-      const d = document.createElement('button');
-      d.type = 'button';
-      d.className = 'mini-calendar__day mini-calendar__day--other';
-      d.textContent = i;
-      const nextDateNum = i;
-      d.addEventListener('click', () => {
-        month++;
-        if (month > 11) { month = 0; year++; }
-        selectedDay = nextDateNum;
-        selectedMonth = month;
-        selectedYear = year;
-        renderCalendar();
-        updateSelectedInfo();
-        showToast(`Tanggal ${selectedDay} ${MONTHS[selectedMonth]} ${selectedYear} dipilih`, 'info');
-      });
-      daysContainer.appendChild(d);
-    }
-
-    updateSelectedInfo();
-  }
-
-  document.getElementById('calPrev').addEventListener('click', () => {
-    month--;
-    if (month < 0) { month = 11; year--; }
-    renderCalendar();
-  });
-  document.getElementById('calNext').addEventListener('click', () => {
-    month++;
-    if (month > 11) { month = 0; year++; }
-    renderCalendar();
-  });
-
-  renderCalendar();
-})();
-
-function quickCheckout(productId) {
-  fetch('/cart/add', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ product_id: productId, direct: true })
-  })
-  .then(r => r.json())
-  .then(data => {
-    if (data.success) {
-      window.location.href = "{% url 'checkout' %}";
-    } else {
-      showToast('Gagal memproses checkout: ' + (data.message || ''), 'error');
-    }
-  })
-  .catch(() => {
-    window.location.href = '/checkout/direct/' + productId + '/';
-  });
-}
 </script>
 {% endblock %}

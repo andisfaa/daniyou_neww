@@ -1,745 +1,453 @@
 {% extends 'base.html' %}
-
 {% load static store_extras %}
 
-{% block title %}{{ web_settings.site_name }} — {{ web_settings.tagline }}{% endblock %}
-
-
-
 {% block content %}
-
-<div class="home">
-
-
+<div class="route-page active" data-route-page="home" id="page-home">
 
   <!-- ═══════════════════════════════════════════
-
-     HERO SECTION
-
-═══════════════════════════════════════════ -->
-
-  <section class="hero">
-
-    <div class="hero__orbs">
-
-      <div class="hero__orb hero__orb--1"></div>
-
-      <div class="hero__orb hero__orb--2"></div>
-
-      <div class="hero__orb hero__orb--3"></div>
-
-    </div>
-
-
-
-    <div class="hero__inner">
-
-      <!-- Content -->
-
-      <div class="hero__content">
-
-        <div class="hero__badge">
-          <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:5px;"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
-          <span>{{ web_settings.hero_badge|default:"Papan Akrilik Aesthetic di Makassar & Gowa" }}</span>
-        </div>
-
-        <h1 class="hero__title">
+       HERO SECTION
+  ═══════════════════════════════════════════ -->
+  <section class="hero" id="home">
+    <div class="hero-inner">
+      <div class="hero-copy">
+        <div class="eyebrow" data-reveal>{{ web_settings.hero_badge|default:"A little thing, a lasting memory" }}</div>
+        <h1 data-reveal>
           {% if web_settings.hero_title %}
-            {{ web_settings.hero_title|linebreaksbr }}
+            {{ web_settings.hero_title|safe }}
           {% else %}
-            Abadikan Momenmu<br>
-            Dengan Papan<br>
-            <span>Akrilik Aesthetic</span>
+            Make every<br/>moment <em>feel</em><br/>special.
           {% endif %}
         </h1>
-
-        <p class="hero__desc">
-          {{ web_settings.hero_description|default:"Sewa papan akrilik premium dengan dekorasi bunga segar untuk wisuda, semhas, ulang tahun & momen spesialmu. Custom teks gratis!" }}
+        <p data-reveal>
+          {{ web_settings.hero_description|default:"Ubah ucapan sederhana menjadi kenangan yang bisa dipajang. Temukan flower board, papan akrilik, dan hadiah personal yang dibuat khusus untuk cerita istimewamu." }}
         </p>
-
-        <div class="hero__actions">
-          <a href="{{ web_settings.hero_cta_link|default:'/catalog/' }}" class="btn btn-primary btn-lg">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <rect x="3" y="3" width="7" height="7" />
-              <rect x="14" y="3" width="7" height="7" />
-              <rect x="14" y="14" width="7" height="7" />
-              <rect x="3" y="14" width="7" height="7" />
-            </svg>
-            {{ web_settings.hero_cta_text|default:"Lihat Katalog" }}
-          </a>
-          <a href="https://wa.me/{{ web_settings.whatsapp_number_clean }}?text={{ web_settings.whatsapp_default_message|urlencode }}" target="_blank" rel="noopener" class="btn btn-outline btn-lg">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z" />
-            </svg>
-            {{ web_settings.hero_wa_text|default:"Chat WhatsApp" }}
-          </a>
+        <div class="hero-ctas" data-reveal>
+          <a class="btn" href="{% url 'catalog' %}">{{ web_settings.hero_cta_text|default:"Explore collection" }} <span>↗</span></a>
+          <a class="text-link" href="#custom">Buat custom gift</a>
         </div>
-
-        <!-- Stats -->
-        <div class="hero__stats">
-          <div class="hero__stat">
-            <span class="hero__stat-value">{{ web_settings.stat_1_val|default:"500+" }}</span>
-            <span class="hero__stat-label">{{ web_settings.stat_1_lbl|default:"Pelanggan Puas" }}</span>
-          </div>
-          <div class="hero__stat">
-            <span class="hero__stat-value">{{ web_settings.stat_2_val|default:"1200+" }}</span>
-            <span class="hero__stat-label">{{ web_settings.stat_2_lbl|default:"Foto Diabadikan" }}</span>
-          </div>
-          <div class="hero__stat">
-            <span class="hero__stat-value">{{ web_settings.stat_3_val|default:"4.9 ⭐" }}</span>
-            <span class="hero__stat-label">{{ web_settings.stat_3_lbl|default:"Rating" }}</span>
-          </div>
-          <div class="hero__stat">
-            <span class="hero__stat-value">{{ web_settings.stat_4_val|default:"1+ Tahun" }}</span>
-            <span class="hero__stat-label">{{ web_settings.stat_4_lbl|default:"Melayani" }}</span>
-          </div>
+        <div class="hero-note" data-reveal>
+          <span class="line"></span> Thoughtfully designed, personally made.
         </div>
       </div>
 
-      <!-- Visual: Floating Boards -->
-
-      <div class="hero__visual">
-
-        <div class="hero__boards">
-
-          {% for b in hero_boards %}
-
-          <div class="hero__board hero__board--{{ forloop.counter }}">
-
-            <img src="{{ b.url }}" alt="{{ b.name }}">
-
+      <div class="hero-art" data-reveal>
+        <div class="hero-halo"></div>
+        <div class="hero-spark">✳</div>
+        <div class="hero-board">
+          <div class="board-copy">
+            <span class="flower">❀</span>
+            <small>a special note for</small>
+            <strong>your<br/>beautiful<br/>day</strong>
+            <span>with love, always</span>
           </div>
+        </div>
+        <div class="mini-board">
+          <div>made<br/>for you<br/><small>✦</small></div>
+        </div>
+        <div class="hero-sticker">
+          little things<br/><b>♡</b><br/>big feelings
+        </div>
+      </div>
+    </div>
+  </section>
 
+  <!-- ═══════════════════════════════════════════
+       TRUST STRIP
+  ═══════════════════════════════════════════ -->
+  <section class="trust-strip">
+    <div class="trust-inner">
+      <div class="trust-item" data-reveal>
+        <span class="trust-icon">✦</span>
+        <div>
+          <strong>Bahan Akrilik Premium</strong>
+          <small>Tahan lama, tebal &amp; rapi</small>
+        </div>
+      </div>
+      <div class="trust-item" data-reveal>
+        <span class="trust-icon">✿</span>
+        <div>
+          <strong>Bunga Segar &amp; Artificial</strong>
+          <small>Komposisi warna aesthetic</small>
+        </div>
+      </div>
+      <div class="trust-item" data-reveal>
+        <span class="trust-icon">⏱</span>
+        <div>
+          <strong>Pengerjaan Cepat</strong>
+          <small>Selesai tepat waktu untuk acaramu</small>
+        </div>
+      </div>
+      <div class="trust-item" data-reveal>
+        <span class="trust-icon">✈</span>
+        <div>
+          <strong>Kirim Seluruh Indonesia</strong>
+          <small>Packing kayu &amp; bubble wrap aman</small>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════
+       COLLECTION / SHOP PREVIEW
+  ═══════════════════════════════════════════ -->
+  <section class="section shop-section" id="shop">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow" data-reveal>The collection</div>
+          <h2 data-reveal>Find your <em>little something.</em></h2>
+        </div>
+        <p data-reveal>Setiap papan punya cerita. Pilih desain favoritmu, lalu personalisasi ucapan agar terasa lebih dekat dan bermakna.</p>
+      </div>
+
+      <div class="shop-tools" data-reveal>
+        <div class="filter-pills" id="homeFilterPills">
+          <button class="pill active" data-filter="all">All collection</button>
+          {% for cat in categories %}
+            <button class="pill" data-filter="{{ cat }}">{{ cat }}</button>
           {% endfor %}
-
         </div>
-
+        <div class="shop-search">
+          <input aria-label="Cari produk" id="homeProductSearch" placeholder="Cari produk favoritmu..." type="search"/>
+          <svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
+        </div>
       </div>
 
-    </div>
-
-
-
-    <!-- Scroll hint -->
-
-    <div class="hero__scroll-hint">
-
-      <span>Scroll</span>
-
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-
-        <polyline points="6 9 12 15 18 9" />
-
-      </svg>
-
-    </div>
-
-  </section>
-
-
-
-  <!-- ═══════════════════════════════════════════
-
-     HIGHLIGHTS SECTION
-
-═══════════════════════════════════════════ -->
-
-  <section class="highlights">
-
-    <div class="container">
-
-      <div class="text-center" style="margin-bottom:48px">
-
-        <div class="section-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:5px;"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> Keunggulan Kami</div>
-
-        <h2 class="section-title">Kenapa Pilih DaniyouStuff.co?</h2>
-
-        <p class="section-desc">Kami hadir dengan pengalaman terbaik untuk setiap momenmu yang tak terlupakan.</p>
-
-      </div>
-
-      <div class="highlights__grid">
-
-        <div class="highlight-card">
-
-          <div class="highlight-card__icon" style="color:var(--clr-brown);"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg></div>
-
-          <h3 class="highlight-card__title">27+ Pilihan Papan</h3>
-
-          <p class="highlight-card__desc">Koleksi lengkap dari papan bulat, kubah, flowerbox hingga papan besar dengan
-
-            beragam warna pilihan.</p>
-
-        </div>
-
-        <div class="highlight-card">
-
-          <div class="highlight-card__icon" style="color:var(--clr-brown);"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></div>
-
-          <h3 class="highlight-card__title">Custom Teks Gratis</h3>
-
-          <p class="highlight-card__desc">Personalisasi papanmu dengan nama, ucapan, dan teks khusus tanpa biaya
-
-            tambahan.</p>
-
-        </div>
-
-        <div class="highlight-card">
-
-          <div class="highlight-card__icon" style="color:var(--clr-brown);"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></div>
-
-          <h3 class="highlight-card__title">Antar-Jemput Cepat</h3>
-
-          <p class="highlight-card__desc">Layanan antar-jemput ke lokasi foto wisudamu. Tepat waktu dan terpercaya.</p>
-
-        </div>
-
-        <div class="highlight-card">
-
-          <div class="highlight-card__icon" style="color:var(--clr-brown);"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></div>
-
-          <h3 class="highlight-card__title">Foto-Friendly Design</h3>
-
-          <p class="highlight-card__desc">Setiap papan dirancang estetis dan instagrammable untuk hasil foto yang
-
-            sempurna.</p>
-
-        </div>
-
-      </div>
-
-    </div>
-
-  </section>
-
-
-
-  <!-- ═══════════════════════════════════════════
-
-     FEATURED PRODUCTS
-
-═══════════════════════════════════════════ -->
-
-  <section class="featured">
-
-    <div class="container">
-
-      <div class="text-center" style="margin-bottom:48px">
-
-        <div class="section-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:5px;"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg> Produk Unggulan</div>
-
-        <h2 class="section-title">Koleksi Terfavorit</h2>
-
-        <p class="section-desc">Pilihan terbaik dari pelanggan kami untuk momen-momen yang tak terlupakan.</p>
-
-      </div>
-
-      <div class="featured__grid">
-
-        {% for product in featured %}
-
-        <div class="product-card">
-
-          <a href="{% url 'product_detail' product.id %}" class="product-card__image-wrap" style="text-decoration:none;display:block;">
-
-            <img src="{% product_img product %}" alt="{{ product.name }}" loading="lazy">
-
-            <div class="product-card__badge {% if not product.available %}product-card__badge--unavailable{% endif %}">
-
-              {% if product.available %}✓ Tersedia{% else %}Tidak Tersedia{% endif %}
-
+      <!-- Live Product Grid from Database -->
+      <div class="product-grid" id="homeProductGrid">
+        {% for p in products_list %}
+          <div class="product-card" data-category="{{ p.category }}" data-product-id="{{ p.id }}" data-product-name="{{ p.name }}" data-product-price="{{ p.price }}" data-product-image="{{ p.image }}" data-selected-shape="{{ p.shape|default:'arch' }}" data-selected-color="Ivory Cream" data-reveal>
+            <!-- 1. GAMBAR PRODUK DENGAN AKRILIK SHAPE -->
+            <div class="product-thumb">
+              {% if p.badge %}
+                <span class="product-badge">{{ p.badge }}</span>
+              {% endif %}
+              <div class="product-art" id="art-{{ p.id }}" data-shape="{{ p.shape }}" style="{% if p.image %}background-image:url('{{ p.image }}');background-size:cover;background-position:center 25%;{% endif %}">
+                {% if not p.image %}
+                  <div class="art-inner">
+                    <span class="art-flower">❀</span>
+                    <strong class="art-name">{{ p.name }}</strong>
+                    <span class="art-caption">DaniyouStuff</span>
+                    <span class="art-mini">with love</span>
+                  </div>
+                {% endif %}
+              </div>
             </div>
 
-          </a>
+            <!-- 2. NAMA, HARGA (UKURAN TEKS LEBIH BESAR DARI NAMA), PILIHAN PAPAN DAN WARNA -->
+            <div class="product-card-info">
+              <!-- Nama Produk -->
+              <h3 class="product-card-title">
+                <a href="{% url 'product_detail' p.id %}">{{ p.name }}</a>
+              </h3>
 
-          <div class="product-card__body">
-
-            <div class="product-card__cat">{{ product.category }}</div>
-
-            <h3 class="product-card__name"><a href="{% url 'product_detail' product.id %}" style="color:inherit;text-decoration:none;">{{ product.name }}</a></h3>
-
-            <div class="product-card__meta">
-
-              <span class="product-card__size">{{ product.size }}</span>
-
-              <span>•</span>
-
-              <span>{{ product.variants | length }} varian</span>
-
-            </div>
-
-            <div class="stars product-card__variants">⭐⭐⭐⭐⭐ <span style="color:#666;font-size:0.75rem">(5.0)</span>
-
-            </div>
-
-            <div class="product-card__footer">
-
-              <div class="product-card__price">
-
-                <span class="product-card__price-val">{{ product.price|format_price }}</span>
-
-                <span class="product-card__unit">/sewa</span>
-
+              <!-- Harga Produk (Font-size lebih besar dari nama produk) -->
+              <div class="product-card-price">
+                Rp{{ p.price|intcomma_id }}
               </div>
 
-              <a href="{% url 'product_detail' product.id %}" class="product-card__btn" title="Pilih varian & sewa papan">
+              <!-- Pilihan Papan & Warna (Jika diklik langsung berubah tanpa masuk ke detail) -->
+              <div class="card-options-strip">
+                <!-- Pilihan Papan -->
+                <div class="card-swatches-group">
+                  <span class="card-swatch-label">Papan:</span>
+                  <div class="shape-swatches">
+                    {% for btype in p.board_types %}
+                      <button type="button" class="shape-pill {% if p.shape == 'round' and 'bulat' in btype|lower %}active{% elif p.shape == 'dome' or p.shape == 'arch' %}{% if 'kubah' in btype|lower %}active{% endif %}{% elif p.shape == 'rect' or p.shape == 'large' %}{% if 'persegi' in btype|lower or 'besar' in btype|lower %}active{% endif %}{% elif p.shape == 'box' or p.shape == 'flowerbox' %}{% if 'flowerbox' in btype|lower or 'box' in btype|lower %}active{% endif %}{% endif %}" data-shape="{{ btype }}" onclick="window.selectCardShape('{{ p.id }}', '{{ btype|escapejs }}', this)">{{ btype }}</button>
+                    {% endfor %}
+                  </div>
+                </div>
 
-                Pilih &amp; Sewa
+                <!-- Pilihan Warna -->
+                <div class="card-swatches-group">
+                  <span class="card-swatch-label">Warna:</span>
+                  <div class="color-swatches">
+                    <button type="button" class="color-dot active" style="background:#e8dfd1;border-color:#c7b9a5;" data-color="Ivory Cream" onclick="window.selectCardColor('{{ p.id }}', 'Ivory Cream', '#e8dfd1', this)" title="Ivory Cream"></button>
+                    <button type="button" class="color-dot" style="background:#d49b8a;" data-color="Terracotta Red" onclick="window.selectCardColor('{{ p.id }}', 'Terracotta Red', '#d49b8a', this)" title="Terracotta Red"></button>
+                    <button type="button" class="color-dot" style="background:#e8b4b8;" data-color="Blush Pink" onclick="window.selectCardColor('{{ p.id }}', 'Blush Pink', '#e8b4b8', this)" title="Blush Pink"></button>
+                    <button type="button" class="color-dot" style="background:#98a886;" data-color="Sage Green" onclick="window.selectCardColor('{{ p.id }}', 'Sage Green', '#98a886', this)" title="Sage Green"></button>
+                    <button type="button" class="color-dot" style="background:#3d5a80;" data-color="Classic Navy" onclick="window.selectCardColor('{{ p.id }}', 'Classic Navy', '#3d5a80', this)" title="Classic Navy"></button>
+                  </div>
+                </div>
+              </div>
 
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
-
-              </a>
-
+              <!-- Tombol Add, Beli, dan Lihat Detail Baru Muncul Ketika Hover / Klik Card (TIDAK MENUTUPI GAMBAR) -->
+              <div class="product-card-actions">
+                <div class="actions-row-main">
+                  <button type="button" class="action-btn action-add" onclick="window.flyAddToCart('{{ p.id }}', this, event)" title="Tambah ke Keranjang">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+                    <span>+ Keranjang</span>
+                  </button>
+                  <a href="{% url 'product_detail' p.id %}" class="action-btn action-buy" title="Beli Langsung (Kustomisasi &amp; Checkout)">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+                    <span>Beli</span>
+                  </a>
+                </div>
+                <a href="{% url 'product_detail' p.id %}" class="action-btn action-detail" title="Lihat Halaman Detail Produk">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                  <span>Detail</span>
+                </a>
+              </div>
             </div>
-
           </div>
-
-        </div>
-
         {% endfor %}
-
       </div>
 
-      <div class="featured__cta">
+      <div class="center-cta" style="text-align:center;margin-top:48px;" data-reveal>
+        <a class="btn btn-outline" href="{% url 'catalog' %}">View all collection <span>→</span></a>
+      </div>
+    </div>
+  </section>
 
-        <a href="{% url 'catalog' %}" class="btn btn-outline btn-lg">
+  <!-- ═══════════════════════════════════════════
+       CUSTOM ORDER SECTION ("MAKE IT YOURS")
+  ═══════════════════════════════════════════ -->
+  <section class="section custom-section" id="custom" style="background:#f4ede1;border-top:1px solid var(--line);border-bottom:1px solid var(--line);">
+    <div class="container custom-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center;">
+      <div class="custom-copy" data-reveal>
+        <div class="eyebrow">Your words, your design</div>
+        <h2 style="font:400 clamp(32px,3.8vw,46px)/1.1 var(--serif);margin:12px 0 16px;color:var(--ink);">Make it <em>yours.</em></h2>
+        <p style="color:#786653;font-size:13px;line-height:1.8;margin-bottom:28px;">
+          Punya ucapan sendiri atau referensi desain tertentu? Ceritakan ide yang kamu punya. Pilih model papan, tulis pesan personal, dan biarkan kami bantu mewujudkannya.
+        </p>
+        <div class="feature-row" style="display:flex;gap:24px;margin-bottom:32px;">
+          <div>
+            <strong style="font:500 14px var(--serif);color:var(--ink);display:block;">Bebas Custom Teks</strong>
+            <small style="color:var(--muted);font-size:10px;">Nama, gelar, tanggal, kutipan</small>
+          </div>
+          <div>
+            <strong style="font:500 14px var(--serif);color:var(--ink);display:block;">Palet Bunga Pilihan</strong>
+            <small style="color:var(--muted);font-size:10px;">Bisa request warna favorit</small>
+          </div>
+        </div>
+      </div>
 
-          Lihat Semua Produk
+      <!-- Quick Interactive Customizer Card -->
+      <div class="dash-panel" style="background:#fffdfa;border:1px solid var(--line);padding:32px;" data-reveal>
+        <div class="eyebrow" style="margin-bottom:8px">Interactive Preview</div>
+        <h3 style="font:400 20px var(--serif);margin:0 0 20px;color:var(--ink)">Pesan Papan Custom Langsung</h3>
+        <div class="modal-fields" style="display:grid;gap:14px;">
+          <div class="field">
+            <label style="font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);display:block;margin-bottom:4px;">Bentuk Papan</label>
+            <select id="quickCustomShape" style="width:100%;padding:10px;border:1px solid var(--line);background:#fff;">
+              <option value="papan-kubah">Kubah Modern (Arch)</option>
+              <option value="papan-bulat">Bulat Elegan (Round)</option>
+              <option value="flowerbox">Flower Box Akrilik</option>
+            </select>
+          </div>
+          <div class="field">
+            <label style="font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);display:block;margin-bottom:4px;">Nama Penerima</label>
+            <input id="quickCustomName" placeholder="Contoh: Happy Graduation, Andi Sifa!" style="width:100%;padding:10px;border:1px solid var(--line);"/>
+          </div>
+          <div class="field">
+            <label style="font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);display:block;margin-bottom:4px;">Pesan / Ucapan Singkat</label>
+            <textarea id="quickCustomMsg" rows="2" placeholder="Tuliskan ucapan yang ingin dicetak..." style="width:100%;padding:10px;border:1px solid var(--line);"></textarea>
+          </div>
+          <button type="button" class="btn" id="quickCustomSubmit" style="width:100%;margin-top:8px;">
+            Lanjutkan ke Pemesanan →
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
 
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+  <!-- ═══════════════════════════════════════════
+       REVIEWS / TESTIMONIALS SECTION
+  ═══════════════════════════════════════════ -->
+  <section class="section review-section">
+    <div class="container review-grid" style="display:grid;grid-template-columns:1fr 2fr;gap:48px;align-items:center;">
+      <div class="review-intro" data-reveal>
+        <div class="eyebrow">Kind words</div>
+        <h2 style="font:400 clamp(32px,3.8vw,46px)/1.1 var(--serif);margin:10px 0 16px;color:var(--ink);">Love notes<br/>from <em>you.</em></h2>
+        <p style="color:var(--muted);font-size:13px;line-height:1.8;margin-bottom:24px;">Setiap cerita dan kepercayaan yang kamu titipkan menjadi bagian paling berharga dari perjalanan kami.</p>
+        <a class="text-link" href="{% url 'about' %}#contact">Share your story</a>
+      </div>
 
-            <path d="M5 12h14" />
+      <!-- Testimonial Cards from Database or Fallback -->
+      <div class="review-cards" id="reviewCards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px;">
+        {% if testimonials %}
+          {% for t in testimonials %}
+            <div class="review-card" data-reveal style="background:#fffdfa;border:1px solid var(--line);padding:24px;border-radius:4px;">
+              <div class="stars" style="color:#c9a84c;margin-bottom:12px;">★★★★★</div>
+              <blockquote style="font:italic 15px/1.7 var(--serif);color:#6e5841;margin:0 0 16px;">“{{ t.content }}”</blockquote>
+              <strong style="font:500 13px var(--sans);color:var(--ink);display:block;">{{ t.name }}</strong>
+              <small style="font-size:10px;color:var(--muted);">{{ t.event_type|default:'Happy Customer' }}</small>
+            </div>
+          {% endfor %}
+        {% else %}
+          <div class="review-card" data-reveal style="background:#fffdfa;border:1px solid var(--line);padding:24px;border-radius:4px;">
+            <div class="stars" style="color:#c9a84c;margin-bottom:12px;">★★★★★</div>
+            <blockquote style="font:italic 15px/1.7 var(--serif);color:#6e5841;margin:0 0 16px;">“Papan akriliknya rapi banget, bunganya segar dan aesthetic. Yang wisuda suka sekali!”</blockquote>
+            <strong style="font:500 13px var(--sans);color:var(--ink);display:block;">Nadia Putri</strong>
+            <small style="font-size:10px;color:var(--muted);">Graduation Gift · Makassar</small>
+          </div>
+          <div class="review-card" data-reveal style="background:#fffdfa;border:1px solid var(--line);padding:24px;border-radius:4px;">
+            <div class="stars" style="color:#c9a84c;margin-bottom:12px;">★★★★★</div>
+            <blockquote style="font:italic 15px/1.7 var(--serif);color:#6e5841;margin:0 0 16px;">“Proses custom cepat, admin ramah dan hasilnya persis seperti yang di request. Sangat recommended!”</blockquote>
+            <strong style="font:500 13px var(--sans);color:var(--ink);display:block;">Alya Rahma</strong>
+            <small style="font-size:10px;color:var(--muted);">Seminar Hasil Gift</small>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </section>
 
-            <path d="m12 5 7 7-7 7" />
+  <!-- ═══════════════════════════════════════════
+       GALLERY SECTION
+  ═══════════════════════════════════════════ -->
+  <section class="section gallery-section" style="background:#fffdfa;border-top:1px solid var(--line);">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow" data-reveal>Little moments, captured</div>
+          <h2 data-reveal>A glimpse of <em>our work.</em></h2>
+        </div>
+        <p data-reveal>Beberapa detail dan inspirasi dari karya DaniyouStuff. Setiap pesanan punya keunikannya sendiri.</p>
+      </div>
 
-          </svg>
+      <!-- Gallery Grid -->
+      <div class="gallery-grid" id="galleryGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px;">
+        {% if gallery_items %}
+          {% for g in gallery_items %}
+            <div class="gallery-tile" data-reveal style="height:210px;background:#eee5d7;overflow:hidden;border:1px solid var(--line);position:relative;border-radius:4px;">
+              {% if g.image %}
+                <img src="{{ g.get_src }}" alt="{{ g.title|default:g.category }}" style="width:100%;height:100%;object-fit:cover;transition:transform .4s ease;">
+              {% else %}
+                <div style="height:100%;display:grid;place-items:center;text-align:center;padding:16px;">
+                  <span>❀<small style="display:block;font:8px var(--sans);letter-spacing:.15em;text-transform:uppercase;margin-top:8px;">{{ g.title|default:g.category }}</small></span>
+                </div>
+              {% endif %}
+            </div>
+          {% endfor %}
+        {% else %}
+          <div class="gallery-tile" data-reveal style="height:210px;background:#eee5d7;display:grid;place-items:center;text-align:center;">
+            <span>❀<small style="display:block;font:8px var(--sans);letter-spacing:.15em;text-transform:uppercase;margin-top:8px;">Bloom with love</small></span>
+          </div>
+          <div class="gallery-tile" data-reveal style="height:210px;background:#e8e9de;display:grid;place-items:center;text-align:center;">
+            <span>♡<small style="display:block;font:8px var(--sans);letter-spacing:.15em;text-transform:uppercase;margin-top:8px;">A day to remember</small></span>
+          </div>
+          <div class="gallery-tile" data-reveal style="height:210px;background:#f0e4df;display:grid;place-items:center;text-align:center;">
+            <span>✧<small style="display:block;font:8px var(--sans);letter-spacing:.15em;text-transform:uppercase;margin-top:8px;">Made just for you</small></span>
+          </div>
+          <div class="gallery-tile" data-reveal style="height:210px;background:#e9e0d3;display:grid;place-items:center;text-align:center;">
+            <span>✿<small style="display:block;font:8px var(--sans);letter-spacing:.15em;text-transform:uppercase;margin-top:8px;">Little celebration</small></span>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </section>
 
+  <!-- ═══════════════════════════════════════════
+       HOME EXPLORE SECTION (5 ROUTE CARDS)
+  ═══════════════════════════════════════════ -->
+  <section class="section home-explore-section" id="homeExploreSection">
+    <div class="container">
+      <div class="section-head home-explore-head">
+        <div>
+          <div class="eyebrow" data-reveal id="homeExploreEyebrow">A little more to explore</div>
+          <h2 data-reveal id="homeExploreTitle">Find your way to <em>something lovely.</em></h2>
+        </div>
+        <p data-reveal id="homeExploreDescription">Kenali cerita kami, temukan hadiah favorit, baca inspirasi, dan kelola pesananmu dalam satu tempat.</p>
+      </div>
+
+      <div class="home-route-grid">
+        <a class="home-route-card" href="{% url 'about' %}" data-reveal>
+          <span class="home-route-index">01 / OUR STORY</span>
+          <span class="home-route-icon">✿</span>
+          <h3 id="homeCardAboutTitle">A little about us.</h3>
+          <p id="homeCardAboutDesc">Cerita di balik setiap papan dan hadiah yang dibuat dengan penuh perhatian.</p>
+          <span class="home-route-cta" id="homeCardAboutCta">Get to know us <b>↗</b></span>
         </a>
 
-      </div>
+        <a class="home-route-card home-route-card-featured" href="{% url 'catalog' %}" data-reveal>
+          <span class="home-route-index">02 / THE COLLECTION</span>
+          <span class="home-route-icon">♡</span>
+          <h3 id="homeCardShopTitle">Find your little something.</h3>
+          <p id="homeCardShopDesc">Jelajahi koleksi flower board, papan akrilik, dan gift set untuk setiap momen.</p>
+          <span class="home-route-cta" id="homeCardShopCta">Explore the shop <b>↗</b></span>
+        </a>
 
+        <a class="home-route-card" href="{% url 'article_list' %}" data-reveal>
+          <span class="home-route-index">03 / THE JOURNAL</span>
+          <span class="home-route-icon">✧</span>
+          <h3 id="homeCardArticlesTitle">Stories &amp; inspiration.</h3>
+          <p id="homeCardArticlesDesc">Temukan ide hadiah, referensi ucapan, dan inspirasi untuk hari spesial.</p>
+          <span class="home-route-cta" id="homeCardArticlesCta">Read the journal <b>↗</b></span>
+        </a>
+
+        <a class="home-route-card" href="{% url 'track' %}" data-reveal>
+          <span class="home-route-index">04 / ORDER UPDATE</span>
+          <span class="home-route-icon">⌁</span>
+          <h3 id="homeCardTrackingTitle">Your order, updated.</h3>
+          <p id="homeCardTrackingDesc">Lihat perkembangan pesanan dengan memasukkan kode order milikmu.</p>
+          <span class="home-route-cta" id="homeCardTrackingCta">Track an order <b>↗</b></span>
+        </a>
+
+        <a class="home-route-card" href="{% url 'about' %}#contact" data-reveal>
+          <span class="home-route-index">05 / SAY HELLO</span>
+          <span class="home-route-icon">✉</span>
+          <h3 id="homeCardContactTitle">Let's make it personal.</h3>
+          <p id="homeCardContactDesc">Punya ide custom atau ingin bertanya? Kami senang mendengar ceritamu.</p>
+          <span class="home-route-cta" id="homeCardContactCta">Get in touch <b>↗</b></span>
+        </a>
+      </div>
     </div>
-
   </section>
-
-
-
-  <!-- ═══════════════════════════════════════════
-
-     HOW IT WORKS
-
-═══════════════════════════════════════════ -->
-
-  <section class="how-it-works">
-
-    <div class="container">
-
-      <div class="text-center" style="margin-bottom:48px; position:relative; z-index:1">
-
-        <div class="section-badge">📋 Cara Kerja</div>
-
-        <h2 class="section-title">Pesan Sekarang, Foto Besok</h2>
-
-        <p class="section-desc">Proses pemesanan yang mudah dan cepat. Hanya 4 langkah sederhana!</p>
-
-      </div>
-
-      <div class="steps-grid">
-
-        <div class="step-card">
-
-          <div class="step-number">01</div>
-
-          <div class="step-icon">🎨</div>
-
-          <h3 class="step-title">Pilih Papan</h3>
-
-          <p class="step-desc">Jelajahi katalog dan pilih papan yang sesuai dengan selera dan kebutuhanmu.</p>
-
-        </div>
-
-        <div class="step-card">
-
-          <div class="step-number">02</div>
-
-          <div class="step-icon">✍️</div>
-
-          <h3 class="step-title">Kustomisasi</h3>
-
-          <p class="step-desc">Tentukan warna, teks nama, ucapan, dan detail khusus sesuai keinginanmu.</p>
-
-        </div>
-
-        <div class="step-card">
-
-          <div class="step-number">03</div>
-
-          <div class="step-icon">📅</div>
-
-          <h3 class="step-title">Jadwalkan</h3>
-
-          <p class="step-desc">Pilih tanggal dan waktu penyewaan. Kami antar-jemput ke lokasi fotomu.</p>
-
-        </div>
-
-        <div class="step-card">
-
-          <div class="step-number">04</div>
-
-          <div class="step-icon">💳</div>
-
-          <h3 class="step-title">Bayar & Nikmati</h3>
-
-          <p class="step-desc">Lakukan pembayaran dan nikmati sesi foto aesthetic yang tak terlupakan!</p>
-
-        </div>
-
-      </div>
-
-    </div>
-
-  </section>
-
-
-
-  <!-- ═══════════════════════════════════════════
-
-     TESTIMONIALS
-
-═══════════════════════════════════════════ -->
-
-  <section class="testimonials">
-
-    <div class="container">
-
-      <div class="text-center" style="margin-bottom:48px">
-
-        <div class="section-badge">💬 Testimoni</div>
-
-        <h2 class="section-title">Kata Mereka tentang Kami</h2>
-
-        <p class="section-desc">Ribuan pelanggan sudah merasakan keindahan momen bersama DaniyouStuff.co.</p>
-
-      </div>
-
-      <div class="testimonials__grid" id="testimonialsGrid">
-
-        <div class="testimonial-card">
-
-          <div class="testimonial-card__header">
-
-            <div class="testimonial-avatar">A</div>
-
-            <div>
-
-              <div class="testimonial-name">Aliya Putri</div>
-
-              <div class="testimonial-event">Wisuda S1 UNHAS 2024</div>
-
-            </div>
-
-          </div>
-
-          <div class="stars" style="margin-bottom:10px">⭐⭐⭐⭐⭐</div>
-
-          <p class="testimonial-text">"Papan bulat pinknya cantik banget! Semua foto jadi aesthetic dan instagrammable.
-
-            Recommend banget buat wisuda!"</p>
-
-        </div>
-
-        <div class="testimonial-card">
-
-          <div class="testimonial-card__header">
-
-            <div class="testimonial-avatar" style="background: linear-gradient(135deg, #1565C0, #42A5F5)">R</div>
-
-            <div>
-
-              <div class="testimonial-name">Rizky Amalia</div>
-
-              <div class="testimonial-event">Seminar Hasil UMI 2024</div>
-
-            </div>
-
-          </div>
-
-          <div class="stars" style="margin-bottom:10px">⭐⭐⭐⭐⭐</div>
-
-          <p class="testimonial-text">"Pelayanannya ramah, papan kubahnya elegan sekali. Antar tepat waktu dan harganya
-
-            sangat terjangkau. Puas!"</p>
-
-        </div>
-
-        <div class="testimonial-card">
-
-          <div class="testimonial-card__header">
-
-            <div class="testimonial-avatar" style="background: linear-gradient(135deg, #E91E8C, #FF6B9D)">S</div>
-
-            <div>
-
-              <div class="testimonial-name">Siti Nurhaliza</div>
-
-              <div class="testimonial-event">Ulang Tahun ke-22</div>
-
-            </div>
-
-          </div>
-
-          <div class="stars" style="margin-bottom:10px">⭐⭐⭐⭐⭐</div>
-
-          <p class="testimonial-text">"Flowerboxnya BAGUS BANGET! Bunga segarnya bikin foto makin cantik. Teman-teman
-
-            langsung tanya sewa di mana!"</p>
-
-        </div>
-
-        <div class="testimonial-card">
-
-          <div class="testimonial-card__header">
-
-            <div class="testimonial-avatar" style="background: linear-gradient(135deg, #0D47A1, #1976D2)">M</div>
-
-            <div>
-
-              <div class="testimonial-name">Muhammad Farhan</div>
-
-              <div class="testimonial-event">Wisuda S2 UNM 2024</div>
-
-            </div>
-
-          </div>
-
-          <div class="stars" style="margin-bottom:10px">⭐⭐⭐⭐⭐</div>
-
-          <p class="testimonial-text">"Papan besar navy-nya megah banget! Cocok untuk wisuda S2. Foto bareng keluarga
-
-            jadi berkesan. Terima kasih!"</p>
-
-        </div>
-
-      </div>
-
-      <div class="testimonials__dots">
-
-        <div class="testimonial-dot active"></div>
-
-        <div class="testimonial-dot"></div>
-
-        <div class="testimonial-dot"></div>
-
-        <div class="testimonial-dot"></div>
-
-      </div>
-
-    </div>
-
-  </section>
-
-
-
-  <!-- ═══════════════════════════════════════════
-
-     BRAND BANNER
-
-═══════════════════════════════════════════ -->
-
-  <section class="brand-banner">
-
-    <div class="container">
-
-      <div class="brand-banner__inner">
-
-        <div>
-
-          <div class="section-badge">🌸 Tentang Kami</div>
-
-          <h2 class="section-title" style="margin-bottom:16px">Spesialis Papan Akrilik<br>Aesthetic Terpercaya</h2>
-
-          <p style="color:var(--clr-grey-dark); margin-bottom:32px; line-height:1.8">
-
-            DaniyouStuff.co hadir untuk membuat setiap momen istimewamu semakin berkesan dengan papan akrilik
-
-            berkualitas premium, dekorasi bunga segar, dan layanan yang penuh kehangatan.
-
-          </p>
-
-          <div class="brand-banner__feature">
-
-            <div class="brand-banner__feature-icon">🏆</div>
-
-            <div class="brand-banner__feature-text">
-
-              <strong>Kualitas Premium Terjamin</strong>
-
-              <span>Material akrilik berkualitas tinggi dengan finishing halus</span>
-
-            </div>
-
-          </div>
-
-          <div class="brand-banner__feature">
-
-            <div class="brand-banner__feature-icon">🎨</div>
-
-            <div class="brand-banner__feature-text">
-
-              <strong>Desain Selalu Kekinian</strong>
-
-              <span>Koleksi diperbarui sesuai tren aesthetic terkini</span>
-
-            </div>
-
-          </div>
-
-          <div class="brand-banner__feature">
-
-            <div class="brand-banner__feature-icon">💝</div>
-
-            <div class="brand-banner__feature-text">
-
-              <strong>Pelayanan Penuh Hati</strong>
-
-              <span>Tim kami siap membantu 7 hari seminggu dengan senyum</span>
-
-            </div>
-
-          </div>
-
-          <div style="margin-top:32px;display:flex;gap:12px;flex-wrap:wrap">
-
-            <a href="{% url 'catalog' %}" class="btn btn-primary">Mulai Sewa</a>
-
-            <a href="{% url 'about' %}" class="btn btn-outline">Lihat Gallery</a>
-
-          </div>
-
-        </div>
-
-        <div class="brand-banner__visual">
-
-          <div class="brand-banner__boards">
-
-            <div class="brand-banner__glow"></div>
-
-            {% for b in brand_boards %}
-
-            <div class="brand-float-board brand-float-board--{{ forloop.counter }}">
-
-              <img src="{{ b.url }}" alt="{{ b.name }}">
-
-            </div>
-
-            {% endfor %}
-
-
-
-            <div class="brand-float-badge">
-
-              <span class="brand-float-badge__icon">✨</span>
-
-              <div>
-
-                <strong>Aesthetic Design</strong>
-
-                <small>Bunga Segar & Akrilik</small>
-
-              </div>
-
-            </div>
-
-          </div>
-
-        </div>
-
-      </div>
-
-    </div>
-
-  </section>
-
-
 
 </div>
-
 {% endblock %}
 
-
-
-{% block scripts %}
-
+{% block extra_js %}
 <script>
+  // In-memory products for instant live search and filtering on home
+  window.DY_PRODUCTS = {{ products_json|safe }};
 
-  // Testimonials auto-rotate dots
+  // Home search filter
+  var searchInput = document.getElementById('homeProductSearch');
+  var filterButtons = document.querySelectorAll('#homeFilterPills .pill');
+  var currentCategory = 'all';
 
-  const dots = document.querySelectorAll('.testimonial-dot');
+  function applyProductFilters() {
+    var query = (searchInput ? searchInput.value : '').toLowerCase().trim();
+    var cards = document.querySelectorAll('#homeProductGrid .product-card');
 
-  let current = 0;
+    cards.forEach(function (card) {
+      var cat = card.getAttribute('data-category') || '';
+      var title = (card.querySelector('.product-title')?.textContent || '').toLowerCase();
+      var matchCat = (currentCategory === 'all' || cat.toLowerCase() === currentCategory.toLowerCase());
+      var matchQuery = (!query || title.includes(query) || cat.toLowerCase().includes(query));
 
-  setInterval(() => {
-
-    dots[current].classList.remove('active');
-
-    current = (current + 1) % dots.length;
-
-    dots[current].classList.add('active');
-
-  }, 3000);
-
-  dots.forEach((dot, i) => {
-
-    dot.addEventListener('click', () => {
-
-      dots[current].classList.remove('active');
-
-      current = i;
-
-      dots[i].classList.add('active');
-
+      card.style.display = (matchCat && matchQuery) ? '' : 'none';
     });
-
-  });
-
-
-
-  function quickCheckout(productId) {
-
-    fetch('/cart/add', {
-
-      method: 'POST',
-
-      headers: { 'Content-Type': 'application/json' },
-
-      body: JSON.stringify({ product_id: productId, direct: true })
-
-    })
-
-    .then(r => r.json())
-
-    .then(data => {
-
-      if (data.success) {
-
-        window.location.href = "{% url 'checkout' %}";
-
-      } else {
-
-        showToast('Gagal memproses checkout: ' + (data.message || ''), 'error');
-
-      }
-
-    })
-
-    .catch(() => {
-
-      window.location.href = '/checkout/direct/' + productId + '/';
-
-    });
-
   }
 
-</script>
+  if (searchInput) searchInput.addEventListener('input', applyProductFilters);
 
+  filterButtons.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      filterButtons.forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      currentCategory = btn.getAttribute('data-filter') || 'all';
+      applyProductFilters();
+    });
+  });
+
+  // Quick customizer on home section
+  var quickBtn = document.getElementById('quickCustomSubmit');
+  if (quickBtn) {
+    quickBtn.addEventListener('click', function () {
+      var shapeSlug = document.getElementById('quickCustomShape')?.value || 'papan-kubah';
+      var name = document.getElementById('quickCustomName')?.value || '';
+      var msg = document.getElementById('quickCustomMsg')?.value || '';
+
+      window.openCustomizeModal(shapeSlug);
+      setTimeout(function () {
+        var recEl = document.getElementById('customRecipient');
+        var msgEl = document.getElementById('customMessage');
+        if (recEl && name) recEl.value = name;
+        if (msgEl && msg) msgEl.value = msg;
+      }, 100);
+    });
+  }
+</script>
 {% endblock %}

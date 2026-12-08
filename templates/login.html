@@ -1,361 +1,156 @@
 {% extends 'base.html' %}
-
 {% load static store_extras %}
-
-{% block title %}Masuk / Daftar — DaniyouStuff.co{% endblock %}
-
-
+{% block title %}Masuk &amp; Daftar Akun — DaniyouStuff{% endblock %}
 
 {% block content %}
+<section class="section" style="padding:60px 5.5% 100px;background:var(--cream);min-height:calc(100vh - 160px);display:flex;align-items:center;justify-content:center;">
+  <div class="container" style="max-width:480px;width:100%;margin:0 auto;">
 
-<div class="login-page">
-
-
-
-  <!-- ─── LEFT PANEL ─── -->
-
-  <div class="login-left">
-
-    <div class="login-left__orb login-left__orb--1"></div>
-
-    <div class="login-left__orb login-left__orb--2"></div>
-
-
-
-    <div class="login-left__inner">
-
-      <div class="login-left__logo">
-
-        <img src="{{ web_settings.get_logo_url }}" alt="{{ web_settings.site_name }}">
-
-        <span class="login-left__logo-name">{{ web_settings.site_name }}</span>
-
+    <div style="background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:44px 38px;box-shadow:var(--shadow);">
+      
+      <div style="text-align:center;margin-bottom:24px;">
+        <div class="eyebrow" style="color:var(--brown);margin-bottom:6px;">Welcome to DaniyouStuff</div>
+        <h1 class="serif" style="font-size:28px;color:var(--ink);margin:0 0 8px;">Your personal space.</h1>
+        <p style="font-size:12px;color:var(--muted);margin:0;line-height:1.6;">
+          Masuk untuk melihat profil, melacak kemajuan pesanan, dan riwayat sewa papan akrilik Anda.
+        </p>
       </div>
 
-
-
-      <h2 class="login-left__title">Abadikan Setiap Momen Spesialmu</h2>
-
-      <p class="login-left__desc">Bergabung dengan 500+ pelanggan yang sudah mempercayai kami untuk momen wisuda, semhas, dan ulang tahun mereka.</p>
-
-
-
-      <div class="login-left__features">
-
-        <div class="login-left__feature">
-
-          <div class="login-left__feature-icon" style="color:var(--clr-brown);"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg></div>
-
-          <span class="login-left__feature-text">27+ pilihan papan akrilik aesthetic</span>
-
-        </div>
-
-        <div class="login-left__feature">
-
-          <div class="login-left__feature-icon" style="color:var(--clr-brown);"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></div>
-
-          <span class="login-left__feature-text">Custom teks & nama gratis</span>
-
-        </div>
-
-        <div class="login-left__feature">
-
-          <div class="login-left__feature-icon" style="color:var(--clr-brown);"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></div>
-
-          <span class="login-left__feature-text">Antar-jemput ke lokasi foto</span>
-
-        </div>
-
-        <div class="login-left__feature">
-
-          <div class="login-left__feature-icon" style="color:var(--clr-brown);"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></div>
-
-          <span class="login-left__feature-text">Hasil foto instagrammable</span>
-
-        </div>
-
+      <!-- Tab Buttons -->
+      <div class="login-tabs" style="display:flex;gap:20px;border-bottom:1px solid var(--line);margin-bottom:24px;justify-content:center;">
+        <button type="button" class="{% if tab != 'daftar' %}active{% endif %}" id="tabMasukBtn" onclick="switchLoginTab('masuk')" style="border:0;background:none;padding:0 0 10px;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.12em;font-weight:600;cursor:pointer;">
+          Sign in
+        </button>
+        <button type="button" class="{% if tab == 'daftar' %}active{% endif %}" id="tabDaftarBtn" onclick="switchLoginTab('daftar')" style="border:0;background:none;padding:0 0 10px;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.12em;font-weight:600;cursor:pointer;">
+          Create account
+        </button>
       </div>
 
-    </div>
-
-
-
-    <div class="login-left__boards">
-
-      {% for b in login_boards %}
-
-      <div class="login-board login-board--{{ forloop.counter }}">
-
-        <img src="{{ b.url }}" alt="{{ b.name }}">
-
-      </div>
-
-      {% endfor %}
-
-    </div>
-
-  </div>
-
-
-
-  <!-- ─── RIGHT PANEL ─── -->
-
-  <div class="login-right">
-
-    <div class="login-card">
-
-      <div class="login-card__logo">
-
-        <img src="{{ web_settings.get_logo_url }}" alt="{{ web_settings.site_name }}">
-
-      </div>
-
-
-
-      <!-- Tabs -->
-
-      <div class="login-tabs">
-
-        <button type="button" class="login-tab {% if tab == 'masuk' %}active{% endif %}" id="tabMasuk" onclick="switchTab('masuk')">Masuk</button>
-
-        <button type="button" class="login-tab {% if tab == 'daftar' %}active{% endif %}" id="tabDaftar" onclick="switchTab('daftar')">Daftar</button>
-
-      </div>
-
-
-
-      <!-- Alert dari server (error login / daftar) -->
-
+      <!-- Alert Error -->
       {% if error %}
-
-      <div class="login-alert login-alert--error show" id="loginAlert">
-
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:4px;"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg> {{ error }}
-
+      <div style="background:#fdeeee;border:1px solid #ffcdd2;color:#c62828;padding:12px 16px;border-radius:6px;font-size:12px;margin-bottom:20px;display:flex;align-items:center;gap:8px;">
+        <span>⚠️</span>
+        <span>{{ error }}</span>
       </div>
-
       {% endif %}
 
-
-
       <!-- ── FORM MASUK ── -->
+      <form id="formMasuk" method="POST" action="{% url 'login' %}{% if next_url %}?next={{ next_url }}{% endif %}" class="login-form" style="display:{% if tab != 'daftar' %}grid{% else %}none{% endif %};gap:16px;">
+        {% csrf_token %}
+        {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
 
-      <div class="login-form {% if tab == 'masuk' %}active{% endif %}" id="formMasuk">
+        <div class="field" style="display:flex;flex-direction:column;gap:6px;">
+          <label style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:500;">Email atau Username</label>
+          <input type="text" name="email" value="{{ form.email|default:'' }}" placeholder="nama@email.com atau admin" required style="border:1px solid var(--line);background:white;padding:12px 14px;border-radius:4px;font-size:13px;color:var(--ink);outline:none;">
+        </div>
 
-        <h2 class="login-title">Selamat Datang!</h2>
-
-        <p class="login-subtitle">Masuk untuk akses fitur pemesanan & riwayat sewa</p>
-
-        <form id="loginForm" method="POST" action="{% url 'login' %}{% if next_url %}?next={{ next_url }}{% endif %}">
-
-          {% csrf_token %}
-
-          {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
-
-          <div class="form-group">
-
-            <label class="form-label">Email atau Username</label>
-
-            <div class="input-with-icon">
-
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-
-              <input type="text" class="form-control" name="email" value="{{ form.email|default:'' }}" placeholder="admin atau nama@email.com" required autocomplete="username">
-
-            </div>
-
+        <div class="field" style="display:flex;flex-direction:column;gap:6px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <label style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:500;">Password</label>
           </div>
-
-          <div class="form-group">
-
-            <label class="form-label">Password</label>
-
-            <div class="input-with-icon">
-
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-
-              <input type="password" class="form-control" id="loginPassword" name="password" placeholder="Masukkan password" required style="padding-right:44px" autocomplete="current-password">
-
-              <button type="button" class="password-toggle" onclick="togglePass('loginPassword', this)" aria-label="Tampilkan password">
-
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-
-              </button>
-
-            </div>
-
+          <div style="position:relative;">
+            <input type="password" id="loginPassInput" name="password" placeholder="••••••••" required style="width:100%;border:1px solid var(--line);background:white;padding:12px 40px 12px 14px;border-radius:4px;font-size:13px;color:var(--ink);outline:none;">
+            <button type="button" onclick="togglePass('loginPassInput', this)" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--muted);cursor:pointer;padding:4px;font-size:14px;">👁️</button>
           </div>
+        </div>
 
-          <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:4px" id="loginBtn">
+        <button type="submit" class="btn" style="width:100%;justify-content:center;margin-top:6px;padding:13px 20px;">
+          Sign in →
+        </button>
 
-            Masuk
-
-          </button>
-
-        </form>
-
-        <div class="login-divider"><span>atau</span></div>
-
-        <a href="https://wa.me/6281356942724" target="_blank" rel="noopener" class="btn btn-whatsapp" style="width:100%;justify-content:center">
-
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
-
-          Pesan via WhatsApp
-
-        </a>
-
-        <p class="login-switch">Belum punya akun? <a onclick="switchTab('daftar')">Daftar sekarang</a></p>
-
-      </div>
-
-
+        <div style="text-align:center;margin-top:10px;font-size:11px;color:var(--muted);">
+          Belum punya akun? <a href="javascript:void(0)" onclick="switchLoginTab('daftar')" style="color:var(--brown);font-weight:600;text-decoration:underline;">Daftar di sini</a>
+        </div>
+      </form>
 
       <!-- ── FORM DAFTAR ── -->
+      <form id="formDaftar" method="POST" action="{% url 'register' %}{% if next_url %}?next={{ next_url }}{% endif %}" class="login-form" style="display:{% if tab == 'daftar' %}grid{% else %}none{% endif %};gap:16px;">
+        {% csrf_token %}
+        {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
 
-      <div class="login-form {% if tab == 'daftar' %}active{% endif %}" id="formDaftar">
+        <div class="field" style="display:flex;flex-direction:column;gap:6px;">
+          <label style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:500;">Nama Lengkap</label>
+          <input type="text" name="nama" value="{{ form.nama|default:'' }}" placeholder="Nama lengkap Anda" required style="border:1px solid var(--line);background:white;padding:12px 14px;border-radius:4px;font-size:13px;color:var(--ink);outline:none;">
+        </div>
 
-        <h2 class="login-title">Buat Akun Baru</h2>
+        <div class="field" style="display:flex;flex-direction:column;gap:6px;">
+          <label style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:500;">Email</label>
+          <input type="email" name="email" value="{{ form.email|default:'' }}" placeholder="nama@email.com" required style="border:1px solid var(--line);background:white;padding:12px 14px;border-radius:4px;font-size:13px;color:var(--ink);outline:none;">
+        </div>
 
-        <p class="login-subtitle">Daftar gratis dan nikmati kemudahan sewa papan akrilik</p>
+        <div class="field" style="display:flex;flex-direction:column;gap:6px;">
+          <label style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:500;">No. WhatsApp (opsional)</label>
+          <input type="tel" name="no_wa" value="{{ form.no_wa|default:'' }}" placeholder="08xxxxxxxxxx" style="border:1px solid var(--line);background:white;padding:12px 14px;border-radius:4px;font-size:13px;color:var(--ink);outline:none;">
+        </div>
 
-        <form id="registerForm" method="POST" action="{% url 'register' %}{% if next_url %}?next={{ next_url }}{% endif %}">
-
-          {% csrf_token %}
-
-          {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
-
-          <div class="form-group">
-
-            <label class="form-label">Nama Lengkap</label>
-
-            <div class="input-with-icon">
-
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-
-              <input type="text" class="form-control" name="nama" value="{{ form.nama|default:'' }}" placeholder="Nama lengkapmu" required autocomplete="name">
-
-            </div>
-
+        <div class="field" style="display:flex;flex-direction:column;gap:6px;">
+          <label style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:500;">Password (Min. 8 Karakter)</label>
+          <div style="position:relative;">
+            <input type="password" id="regPassInput" name="password" placeholder="••••••••" minlength="8" required style="width:100%;border:1px solid var(--line);background:white;padding:12px 40px 12px 14px;border-radius:4px;font-size:13px;color:var(--ink);outline:none;">
+            <button type="button" onclick="togglePass('regPassInput', this)" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--muted);cursor:pointer;padding:4px;font-size:14px;">👁️</button>
           </div>
+        </div>
 
-          <div class="form-group">
+        <button type="submit" class="btn" style="width:100%;justify-content:center;margin-top:6px;padding:13px 20px;">
+          Create account →
+        </button>
 
-            <label class="form-label">Email</label>
+        <div style="text-align:center;margin-top:10px;font-size:11px;color:var(--muted);">
+          Sudah punya akun? <a href="javascript:void(0)" onclick="switchLoginTab('masuk')" style="color:var(--brown);font-weight:600;text-decoration:underline;">Masuk sekarang</a>
+        </div>
+      </form>
 
-            <div class="input-with-icon">
-
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-
-              <input type="email" class="form-control" name="email" value="{{ form.email|default:'' }}" placeholder="nama@email.com" required autocomplete="email">
-
-            </div>
-
-          </div>
-
-          <div class="form-group">
-
-            <label class="form-label">No. WhatsApp <span style="font-weight:400;color:var(--clr-grey)">(opsional)</span></label>
-
-            <div class="input-with-icon">
-
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-
-              <input type="tel" class="form-control" name="no_wa" value="{{ form.no_wa|default:'' }}" placeholder="08xxxxxxxxxx" autocomplete="tel">
-
-            </div>
-
-          </div>
-
-          <div class="form-group">
-
-            <label class="form-label">Password</label>
-
-            <div class="input-with-icon">
-
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-
-              <input type="password" class="form-control" id="regPassword" name="password" placeholder="Min. 8 karakter" minlength="8" required style="padding-right:44px" autocomplete="new-password">
-
-              <button type="button" class="password-toggle" onclick="togglePass('regPassword', this)" aria-label="Tampilkan password">
-
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-
-              </button>
-
-            </div>
-
-          </div>
-
-          <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:4px" id="registerBtn">
-
-            Daftar Sekarang
-
-          </button>
-
-        </form>
-
-        <p class="login-switch" style="margin-top:16px">Sudah punya akun? <a onclick="switchTab('masuk')">Masuk di sini</a></p>
-
+      <div style="margin-top:24px;padding-top:20px;border-top:1px solid var(--line);text-align:center;">
+        <a href="https://wa.me/6281356942724" target="_blank" rel="noopener" class="text-link" style="color:var(--muted);font-size:10px;">
+          Perlu bantuan atau konsultasi cepat? Hubungi via WhatsApp ↗
+        </a>
       </div>
 
     </div>
 
   </div>
-
-</div>
-
+</section>
 {% endblock %}
 
-
-
 {% block scripts %}
-
 <script>
+function switchLoginTab(mode) {
+  const isMasuk = mode === 'masuk';
+  document.getElementById('formMasuk').style.display = isMasuk ? 'grid' : 'none';
+  document.getElementById('formDaftar').style.display = isMasuk ? 'none' : 'grid';
 
-function switchTab(tab) {
+  const masukBtn = document.getElementById('tabMasukBtn');
+  const daftarBtn = document.getElementById('tabDaftarBtn');
 
-  document.getElementById('formMasuk').classList.toggle('active', tab === 'masuk');
-
-  document.getElementById('formDaftar').classList.toggle('active', tab === 'daftar');
-
-  document.getElementById('tabMasuk').classList.toggle('active', tab === 'masuk');
-
-  document.getElementById('tabDaftar').classList.toggle('active', tab === 'daftar');
-
-  document.getElementById('loginAlert').classList.remove('show');
-
+  if (isMasuk) {
+    masukBtn.classList.add('active');
+    daftarBtn.classList.remove('active');
+    masukBtn.style.color = 'var(--ink)';
+    masukBtn.style.borderBottom = '2px solid var(--brown)';
+    daftarBtn.style.color = 'var(--muted)';
+    daftarBtn.style.borderBottom = 'none';
+  } else {
+    daftarBtn.classList.add('active');
+    masukBtn.classList.remove('active');
+    daftarBtn.style.color = 'var(--ink)';
+    daftarBtn.style.borderBottom = '2px solid var(--brown)';
+    masukBtn.style.color = 'var(--muted)';
+    masukBtn.style.borderBottom = 'none';
+  }
 }
-
-
 
 function togglePass(id, btn) {
-
   const inp = document.getElementById(id);
-
-  if (inp.type === 'password') { inp.type = 'text'; btn.style.opacity = '1'; }
-
-  else { inp.type = 'password'; btn.style.opacity = '0.5'; }
-
+  if (inp.type === 'password') {
+    inp.type = 'text';
+    btn.style.opacity = '1';
+  } else {
+    inp.type = 'password';
+    btn.style.opacity = '0.5';
+  }
 }
 
-
-
-// Cegah klik ganda saat form dikirim
-
-[['loginForm', 'loginBtn'], ['registerForm', 'registerBtn']].forEach(function (p) {
-
-  document.getElementById(p[0]).addEventListener('submit', function () {
-
-    var btn = document.getElementById(p[1]);
-
-    btn.disabled = true;
-
-    btn.textContent = 'Memproses...';
-
-  });
-
-});
-
+// Set initial tab styling
+switchLoginTab("{{ tab|default:'masuk' }}");
 </script>
-
 {% endblock %}

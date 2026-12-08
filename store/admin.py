@@ -248,9 +248,37 @@ class ArticleAdmin(admin.ModelAdmin):
 
 @admin.register(WebSetting)
 class WebSettingAdmin(admin.ModelAdmin):
-    list_display = ['name', 'site_name', 'is_active', 'whatsapp_number', 'updated_at']
-    list_filter = ['is_active']
+    list_display = ['name', 'site_name', 'customization_mode_active', 'is_active', 'whatsapp_number', 'updated_at']
+    list_editable = ['customization_mode_active', 'is_active']
+    list_filter = ['is_active', 'customization_mode_active']
     search_fields = ['name', 'site_name', 'tagline']
+    fieldsets = (
+        ('Status Profil Pengaturan', {
+            'fields': ('name', 'is_active')
+        }),
+        ('🎨 Mode Kustomisasi Papan', {
+            'fields': ('customization_mode_active',),
+            'description': 'Aktifkan jika ingin pelanggan dapat live preview teks di atas papan sendiri. Nonaktifkan jika pilihan katalog/detail hanya sebagai contoh referensi dan tata letak tulisan akan dikustomisasi manual oleh Admin Daniyou.'
+        }),
+        ('Identitas & Branding', {
+            'fields': ('site_name', 'tagline', 'meta_description', 'logo', 'favicon', 'footer_logo')
+        }),
+        ('Banner Pengumuman (Header)', {
+            'fields': ('announcement_active', 'announcement_text', 'announcement_link')
+        }),
+        ('Hero Section', {
+            'fields': ('hero_badge', 'hero_title', 'hero_description', 'hero_cta_text', 'hero_cta_link', 'hero_wa_text')
+        }),
+        ('Statistik Hero', {
+            'fields': (('stat_1_val', 'stat_1_lbl'), ('stat_2_val', 'stat_2_lbl'), ('stat_3_val', 'stat_3_lbl'), ('stat_4_val', 'stat_4_lbl'))
+        }),
+        ('Kontak & Media Sosial', {
+            'fields': ('whatsapp_number', 'whatsapp_default_message', 'instagram_username', 'instagram_url', 'email_contact', 'address', 'footer_description')
+        }),
+        ('Tema & Warna', {
+            'fields': ('primary_color', 'primary_hover', 'accent_color')
+        }),
+    )
 
 
 admin.site.site_header = "DaniyouStuff.co — Panel Admin"

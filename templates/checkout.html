@@ -1,278 +1,122 @@
 {% extends 'base.html' %}
 {% load static store_extras %}
-{% block title %}Checkout & Pembayaran — DaniyouStuff.co{% endblock %}
+
+{% block title %}Complete Your Order — DaniyouStuff.co{% endblock %}
 
 {% block content %}
-<div class="account-container page-enter">
-  <div class="account-header">
-    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
-      <a href="{% url 'cart' %}" style="color:var(--clr-brown);font-size:0.85rem;text-decoration:none;display:inline-flex;align-items:center;gap:4px;">
-        &larr; Kembali ke Keranjang
-      </a>
+<div class="route-page active" style="padding:64px 5.5% 96px;">
+  <div class="container" style="max-width:980px;">
+
+    <div class="section-head">
+      <div>
+        <div class="eyebrow" data-reveal>Almost yours</div>
+        <h2 data-reveal>Complete your <em>order.</em></h2>
+      </div>
+      <p data-reveal>Isi detail penerima dan alamat pengiriman untuk membuat pesanan dan menyelesaikan pembayaran instan via Midtrans.</p>
     </div>
-    <h1 class="account-header__title">Checkout & Pembayaran</h1>
-    <p class="account-header__subtitle">Lengkapi data pemesan dan pengiriman untuk memproses pesanan sewa papan akrilik Anda.</p>
-  </div>
 
-  {% if error %}
-  <div class="login-alert login-alert--error show" style="margin-bottom:24px;">
-    <span>❌</span> {{ error }}
-  </div>
-  {% endif %}
+    {% if error %}
+      <div style="background:#fde8e8;color:#c81e1e;border:1px solid #f8b4b4;padding:14px 18px;border-radius:4px;margin-bottom:28px;font-size:12px;">
+        ❌ {{ error }}
+      </div>
+    {% endif %}
 
-  <form method="POST" action="{% url 'checkout' %}">
-    {% csrf_token %}
-    <input type="hidden" name="payment_method" value="midtrans">
-    <div class="checkout-grid">
-      <!-- ── KOLOM KIRI: FORM DATA PEMESAN & METODE PEMBAYARAN ── -->
-      <div class="account-card">
-        <h2 style="font-family:var(--font-heading);font-size:1.3rem;color:var(--clr-brown-dark);margin-bottom:18px;">
-          1. Data Pemesan & Pengiriman
-        </h2>
+    <form method="POST" action="{% url 'checkout' %}" style="display:grid;grid-template-columns:1.3fr 1fr;gap:40px;align-items:start;">
+      {% csrf_token %}
+      <input type="hidden" name="payment_method" value="midtrans">
 
-        <div class="form-group" style="margin-bottom:18px;">
-          <label class="form-label" style="font-weight:600;font-size:0.88rem;color:var(--clr-brown-dark);margin-bottom:6px;display:block;">
-            Nama Lengkap <span style="color:var(--clr-error)">*</span>
-          </label>
-          <div class="input-with-icon">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-            <input type="text" class="form-control" name="customer_name" value="{{ initial.name }}" placeholder="Nama lengkap pemesan" required>
-          </div>
-        </div>
+      <!-- Left Column: Shipping & Details -->
+      <div class="dash-panel" style="background:#fffdfa;border:1px solid var(--line);padding:32px;" data-reveal>
+        <div class="eyebrow" style="margin-bottom:8px;">01 · Detail Penerima</div>
+        <h3 style="font:400 22px var(--serif);color:var(--ink);margin:0 0 20px;">Informasi Pengiriman</h3>
 
-        <div class="form-group" style="margin-bottom:18px;">
-          <label class="form-label" style="font-weight:600;font-size:0.88rem;color:var(--clr-brown-dark);margin-bottom:6px;display:block;">
-            No. WhatsApp / HP Aktif <span style="color:var(--clr-error)">*</span>
-          </label>
-          <div class="input-with-icon">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-            <input type="tel" class="form-control" name="customer_phone" value="{{ initial.phone }}" placeholder="Contoh: 081234567890" required>
-          </div>
-          <small style="font-size:0.75rem;color:var(--clr-grey);margin-top:4px;display:block;">Konfirmasi jadwal & pengiriman akan dihubungi melalui nomor ini.</small>
-        </div>
-
-        <!-- Opsi Metode Pengiriman / Pengambilan -->
-        <div class="form-group" style="margin-bottom:20px;">
-          <label class="form-label" style="font-weight:600;font-size:0.88rem;color:var(--clr-brown-dark);margin-bottom:8px;display:block;">
-            Metode Pengiriman / Pengambilan <span style="color:var(--clr-error)">*</span>
-          </label>
-          <div class="delivery-options-grid">
-            <!-- Opsi 1: Diantar Kurir -->
-            <label class="delivery-option-card selected" id="optCourier" onclick="selectDelivery('courier', 15000)">
-              <input type="radio" name="delivery_method" value="courier" checked>
-              <div class="delivery-option-card__title">
-                <span>🚗</span> Diantar via Kurir
-              </div>
-              <div class="delivery-option-card__desc">
-                Layanan antar ke lokasi acara & jemput kembali setelah selesai.
-              </div>
-              <div class="delivery-option-card__price">+Rp 15.000</div>
-            </label>
-
-            <!-- Opsi 2: Ambil Sendiri -->
-            <label class="delivery-option-card" id="optPickup" onclick="selectDelivery('pickup', 0)">
-              <input type="radio" name="delivery_method" value="pickup">
-              <div class="delivery-option-card__title">
-                <span>🏬</span> Ambil Sendiri
-              </div>
-              <div class="delivery-option-card__desc">
-                Ambil dan kembalikan langsung ke studio DaniyouStuff (Makassar).
-              </div>
-              <div class="delivery-option-card__price" style="color:var(--clr-success);">Gratis (Rp 0)</div>
-            </label>
-          </div>
-        </div>
-
-        <!-- Tanggal Acara (Wajib) -->
-        <div class="form-group" style="margin-bottom:18px;">
-          <label class="form-label" style="font-weight:600;font-size:0.88rem;color:var(--clr-brown-dark);margin-bottom:6px;display:block;">
-            Tanggal Acara <span style="color:var(--clr-error)">*</span>
-          </label>
-          <div class="input-with-icon">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-            <input type="date" class="form-control" name="event_date" value="{{ initial.event_date|default:'' }}" required>
-          </div>
-          <small style="font-size:0.75rem;color:var(--clr-grey);margin-top:4px;display:block;">Wajib diisi agar ketersediaan papan dan kurir disiapkan tepat waktu.</small>
-        </div>
-
-        <!-- Alamat Pengiriman -->
-        <div class="form-group" style="margin-bottom:18px;" id="addressGroup">
-          <label class="form-label" style="font-weight:600;font-size:0.88rem;color:var(--clr-brown-dark);margin-bottom:6px;display:block;">
-            Alamat Lengkap Pengiriman / Lokasi Antar <span style="color:var(--clr-error)" id="addressRequiredStar">*</span>
-          </label>
-          <textarea class="form-control" name="customer_address" id="customerAddressInput" rows="3" placeholder="Nama Jalan, Nomor, Gedung/Fakultas Kampus, Kota, Patokan pengantaran" required>{{ initial.address }}</textarea>
-          <small style="font-size:0.75rem;color:var(--clr-grey);margin-top:4px;display:block;" id="addressHelpText">Kurir kami akan mengantar & menjemput papan akrilik ke alamat ini.</small>
-        </div>
-
-        <div class="form-group" style="margin-bottom:24px;">
-          <label class="form-label" style="font-weight:600;font-size:0.88rem;color:var(--clr-brown-dark);margin-bottom:6px;display:block;">
-            Catatan Tambahan / Kustomisasi Nama
-          </label>
-          <textarea class="form-control" name="notes" rows="2" placeholder="Contoh: Nama di papan: Sarah Amelia, S.Ked / Bunga tolong nuansa pastel pink">{{ initial.notes|default:'' }}</textarea>
-        </div>
-
-        <!-- Metode Pembayaran Digital & QRIS Otomatis -->
-        <h2 style="font-family:var(--font-heading);font-size:1.3rem;color:var(--clr-brown-dark);margin-top:28px;margin-bottom:14px;border-top:1px solid rgba(113,83,48,0.08);padding-top:24px;">
-          2. Metode Pembayaran
-        </h2>
-
-        <div style="background:linear-gradient(135deg,rgba(113,83,48,0.06),rgba(201,168,76,0.08));border:1.5px solid rgba(113,83,48,0.2);border-radius:var(--radius-lg);padding:20px;margin-bottom:20px;">
-          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
-            <div style="width:36px;height:36px;border-radius:50%;background:var(--clr-brown);color:var(--clr-cream);display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0;">
-              ⚡
-            </div>
-            <div>
-              <strong style="color:var(--clr-brown-dark);font-size:0.98rem;display:block;">QRIS & Pembayaran Digital Otomatis</strong>
-              <span style="font-size:0.78rem;color:var(--clr-success);font-weight:600;">Terverifikasi Langsung Tanpa Perlu Upload Struk</span>
-            </div>
+        <div class="login-form" style="display:grid;gap:16px;">
+          <div class="field">
+            <label>Nama Penerima *</label>
+            <input type="text" name="customer_name" value="{{ initial.name|default:user.get_full_name|default:'' }}" placeholder="Nama lengkap penerima" required style="width:100%;padding:12px;border:1px solid var(--line);background:#fff;">
           </div>
 
-          <p style="font-size:0.83rem;color:var(--clr-grey-dark);margin-bottom:14px;line-height:1.5;">
-            Setelah menekan tombol di bawah, jendela pembayaran interaktif akan muncul. Anda dapat langsung memilih pembayaran melalui:
-          </p>
-
-          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;">
-            <span style="background:var(--clr-white);border:1px solid rgba(113,83,48,0.15);padding:4px 10px;border-radius:var(--radius-full);font-size:0.75rem;font-weight:600;color:var(--clr-brown-dark);">QRIS (Semua Bank & E-Wallet)</span>
-            <span style="background:var(--clr-white);border:1px solid rgba(113,83,48,0.15);padding:4px 10px;border-radius:var(--radius-full);font-size:0.75rem;font-weight:600;color:var(--clr-brown-dark);">BCA Virtual Account</span>
-            <span style="background:var(--clr-white);border:1px solid rgba(113,83,48,0.15);padding:4px 10px;border-radius:var(--radius-full);font-size:0.75rem;font-weight:600;color:var(--clr-brown-dark);">Mandiri Bill</span>
-            <span style="background:var(--clr-white);border:1px solid rgba(113,83,48,0.15);padding:4px 10px;border-radius:var(--radius-full);font-size:0.75rem;font-weight:600;color:var(--clr-brown-dark);">BNI Virtual Account</span>
-            <span style="background:var(--clr-white);border:1px solid rgba(113,83,48,0.15);padding:4px 10px;border-radius:var(--radius-full);font-size:0.75rem;font-weight:600;color:var(--clr-brown-dark);">BRI Virtual Account</span>
-            <span style="background:var(--clr-white);border:1px solid rgba(113,83,48,0.15);padding:4px 10px;border-radius:var(--radius-full);font-size:0.75rem;font-weight:600;color:var(--clr-brown-dark);">GoPay / ShopeePay</span>
+          <div class="field">
+            <label>Nomor WhatsApp Aktif *</label>
+            <input type="tel" name="customer_phone" value="{{ initial.phone|default:'' }}" placeholder="Contoh: 081234567890" required style="width:100%;padding:12px;border:1px solid var(--line);background:#fff;">
+            <small style="font-size:9px;color:var(--muted);margin-top:4px;display:block;">Konfirmasi jadwal & foto hasil papan akrilik akan dikirim via WhatsApp ini.</small>
           </div>
 
-          <div style="font-size:0.78rem;color:var(--clr-grey);display:flex;align-items:center;gap:6px;">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-            Status pesanan akan otomatis terkonfirmasi segera setelah Anda menyelesaikan pembayaran.
+          <div class="field">
+            <label>Metode Pengiriman</label>
+            <select name="delivery_method" style="width:100%;padding:12px;border:1px solid var(--line);background:#fff;">
+              <option value="kurir">Diantar Kurir (Makassar & Gowa)</option>
+              <option value="pickup">Ambil Sendiri di Studio DaniyouStuff</option>
+              <option value="cargo">Kirim Luar Kota (Ekspedisi / Cargo)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>Alamat Lengkap Pengiriman *</label>
+            <textarea name="shipping_address" rows="3" placeholder="Nama jalan, nomor rumah / gedung, patokan, kecamatan..." required style="width:100%;padding:12px;border:1px solid var(--line);background:#fff;">{{ initial.address|default:'' }}</textarea>
+          </div>
+
+          <div class="field">
+            <label>Catatan Tambahan (Opsional)</label>
+            <input type="text" name="notes" placeholder="Contoh: Titip ke satpam, acara jam 10 pagi, dll." style="width:100%;padding:12px;border:1px solid var(--line);background:#fff;">
           </div>
         </div>
-
-        <button type="submit" id="submitBtn" class="btn btn-primary btn-lg" style="width:100%;justify-content:center;margin-top:16px;padding:15px 24px;font-size:1.05rem;font-weight:700;box-shadow:0 4px 16px rgba(113,83,48,0.25);">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
-          <span id="submitBtnText">Bayar Sekarang (<span id="btnTotalText">{{ total|format_price }}</span>)</span>
-        </button>
-        <p style="text-align:center;font-size:0.78rem;color:var(--clr-grey);margin-top:12px;">
-          🔒 Pembayaran Resmi, Aman & Terenkripsi Otomatis
-        </p>
       </div>
 
-      <!-- ── KOLOM KANAN: RINGKASAN PEMBAYARAN & PESANAN ── -->
-      <div>
-        <div class="qris-card" style="text-align:left;">
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
-            <span class="qris-badge-tag" style="background:var(--clr-brown);color:var(--clr-cream);margin:0;">
-              PEMBAYARAN INSTAN
-            </span>
-            <span style="font-size:0.75rem;color:var(--clr-success);font-weight:700;display:inline-flex;align-items:center;gap:4px;">
-              ⚡ Verifikasi Otomatis
-            </span>
-          </div>
+      <!-- Right Column: Order Summary & Pay Action -->
+      <div class="dash-panel" style="background:#fffdfa;border:1px solid var(--line);padding:32px;position:sticky;top:100px;" data-reveal>
+        <div class="eyebrow" style="margin-bottom:8px;">02 · Ringkasan Pesanan</div>
+        <h3 style="font:400 22px var(--serif);color:var(--ink);margin:0 0 20px;">Item Pilihan</h3>
 
-          <h3 style="font-family:var(--font-heading);font-size:1.3rem;color:var(--clr-brown-dark);margin:0 0 6px;">
-            Ringkasan Pesanan & Pembayaran
-          </h3>
-          <p style="font-size:0.82rem;color:var(--clr-grey-dark);margin-bottom:18px;">
-            Periksa kembali pesanan Anda sebelum melanjutkan ke pembayaran:
-          </p>
-
-          <!-- Daftar Item -->
-          <div style="border-top:1px dashed rgba(113,83,48,0.15);padding-top:14px;margin-bottom:14px;">
-            {% for itm in cart_items %}
-            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;font-size:0.86rem;">
-              <div style="padding-right:12px;">
-                <strong style="color:var(--clr-brown-dark);display:block;">{{ itm.name }} &times; {{ itm.qty|default:1 }}</strong>
-                {% if itm.options %}
-                <div style="font-size:0.75rem;color:var(--clr-grey-dark);margin-top:2px;">
-                  {% for k, v in itm.options.items %}
-                    {% if v %}{{ k|option_label }}: {{ v }}{% if not forloop.last %}, {% endif %}{% endif %}
-                  {% endfor %}
-                </div>
+        <div style="border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:16px;">
+          {% for item in cart_items %}
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;padding:8px 0;font-size:12px;color:var(--ink);">
+              <div>
+                <strong>{{ item.name }}</strong> <span style="color:var(--muted);">(x{{ item.qty }})</span>
+                {% if item.options %}
+                  <div style="font-size:10px;color:var(--muted);margin-top:2px;">
+                    {% if item.options.model %}{{ item.options.model }} · {% endif %}
+                    {% if item.options.warna %}{{ item.options.warna }} · {% endif %}
+                    {% if item.options.nama %}Untuk: {{ item.options.nama }}{% endif %}
+                  </div>
                 {% endif %}
               </div>
-              <div style="font-weight:700;color:var(--clr-brown);white-space:nowrap;">
-                {{ itm.price|format_price }}
-              </div>
+              <strong style="color:var(--brown);">Rp{{ item.price|intcomma_id }}</strong>
             </div>
-            {% endfor %}
-          </div>
-
-          <!-- Breakdown Biaya -->
-          <div style="border-top:1px dashed rgba(113,83,48,0.12);padding-top:12px;margin-bottom:14px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.85rem;color:var(--clr-grey-dark);margin-bottom:8px;">
-              <span>Subtotal Produk:</span>
-              <span style="font-weight:600;color:var(--clr-brown-dark)">{{ items_subtotal|format_price }}</span>
-            </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.85rem;color:var(--clr-grey-dark);">
-              <span>Biaya Pengiriman:</span>
-              <span style="font-weight:600;color:var(--clr-brown)" id="shippingDisplay">+Rp 15.000</span>
-            </div>
-          </div>
-
-          <!-- Total Akhir -->
-          <div style="display:flex;justify-content:space-between;align-items:center;border-top:1.5px solid rgba(113,83,48,0.2);padding-top:14px;margin-bottom:20px;">
-            <span style="font-family:var(--font-heading);font-weight:700;color:var(--clr-brown-dark);font-size:1.1rem;">Total Pembayaran:</span>
-            <span style="font-family:var(--font-heading);font-weight:700;font-size:1.45rem;color:var(--clr-brown);" id="totalDisplay">
-              {{ total|format_price }}
-            </span>
-          </div>
-
-          <!-- Langkah Pembayaran Singkat -->
-          <div class="qris-steps" style="margin-top:0;">
-            <strong>Alur Pembayaran:</strong>
-            <ol>
-              <li>Isi data pemesan & pengiriman di samping.</li>
-              <li>Klik tombol <strong>Bayar Sekarang</strong>.</li>
-              <li>Pilih metode pembayaran (QRIS / Virtual Account) pada popup yang muncul.</li>
-              <li>Pesanan Anda langsung otomatis terverifikasi!</li>
-            </ol>
-          </div>
+          {% endfor %}
         </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:12px;color:var(--muted);">
+          <span>Subtotal</span>
+          <span>Rp{{ cart_total|intcomma_id }}</span>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;font-size:12px;color:var(--muted);">
+          <span>Biaya Pengiriman</span>
+          <span>Dihitung Otomatis</span>
+        </div>
+
+        <div style="border-top:1px solid var(--line);padding-top:16px;display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;">
+          <span style="font-size:12px;text-transform:uppercase;letter-spacing:.08em;font-weight:600;color:var(--ink);">Total Tagihan</span>
+          <strong style="font-family:var(--serif);font-size:24px;color:var(--brown);">Rp{{ cart_total|intcomma_id }}</strong>
+        </div>
+
+        <div style="background:#f9f6ef;border:1px solid var(--line);padding:14px;border-radius:4px;margin-bottom:24px;font-size:11px;color:#786653;">
+          <span style="font-weight:600;display:block;margin-bottom:4px;color:var(--ink);">⚡ Pembayaran Otomatis Midtrans:</span>
+          Dapat dibayar via QRIS (Semua Bank/E-Wallet), Virtual Account BCA, BRI, BNI, Mandiri, dan ShopeePay.
+        </div>
+
+        <button type="submit" class="btn" style="width:100%;padding:16px;font-size:11px;">
+          Lanjut ke Pembayaran <span>→</span>
+        </button>
+
+        <a href="{% url 'cart' %}" class="text-link" style="display:block;text-align:center;margin-top:16px;font-size:10px;color:var(--muted);">
+          ← Kembali ke Keranjang
+        </a>
       </div>
-    </div>
-  </form>
+
+    </form>
+
+  </div>
 </div>
-{% endblock %}
-
-{% block scripts %}
-<script>
-const itemsSubtotal = {{ items_subtotal }};
-let currentShipping = 15000;
-
-function selectDelivery(method, fee) {
-  currentShipping = fee;
-  document.querySelectorAll('.delivery-option-card').forEach(c => {
-    if (c.id === 'optCourier' || c.id === 'optPickup') {
-      c.classList.remove('selected');
-    }
-  });
-
-  const optCourier = document.getElementById('optCourier');
-  const optPickup = document.getElementById('optPickup');
-  const addressRequiredStar = document.getElementById('addressRequiredStar');
-  const addressInput = document.getElementById('customerAddressInput');
-  const addressHelpText = document.getElementById('addressHelpText');
-
-  if (method === 'courier') {
-    optCourier.classList.add('selected');
-    optCourier.querySelector('input').checked = true;
-    addressRequiredStar.style.display = 'inline';
-    addressInput.required = true;
-    addressHelpText.textContent = 'Kurir kami akan mengantar & menjemput papan akrilik ke alamat ini.';
-  } else {
-    optPickup.classList.add('selected');
-    optPickup.querySelector('input').checked = true;
-    addressRequiredStar.style.display = 'none';
-    addressInput.required = false;
-    addressHelpText.textContent = 'Anda dapat mengambil langsung ke studio DaniyouStuff (Makassar).';
-  }
-
-  const total = itemsSubtotal + currentShipping;
-  const formattedFee = fee === 0 ? 'Gratis (Rp 0)' : '+Rp ' + fee.toLocaleString('id-ID');
-  const formattedTotal = 'Rp ' + total.toLocaleString('id-ID');
-
-  document.getElementById('shippingDisplay').textContent = formattedFee;
-  document.getElementById('totalDisplay').textContent = formattedTotal;
-  const btnTotalText = document.getElementById('btnTotalText');
-  if (btnTotalText) btnTotalText.textContent = formattedTotal;
-}
-</script>
 {% endblock %}

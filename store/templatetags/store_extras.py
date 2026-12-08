@@ -12,6 +12,14 @@ def format_price(value):
         return value
 
 
+@register.filter(name='intcomma_id')
+def intcomma_id(value):
+    try:
+        return f"{int(float(value)):,}".replace(",", ".")
+    except (ValueError, TypeError):
+        return value
+
+
 @register.filter
 def multiply(value, arg):
     try:

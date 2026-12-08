@@ -1,195 +1,339 @@
 {% extends 'base.html' %}
 {% load static store_extras %}
-{% block title %}Akun Saya — DaniyouStuff.co{% endblock %}
+{% block title %}My Account — {{ web_settings.site_name|default:'DaniyouStuff.co' }}{% endblock %}
+
+{% block body_class %}dashboard-mode{% endblock %}
+
+{% block head %}
+<style>
+  body.dashboard-mode > main {
+    display: block !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    min-height: 100vh;
+  }
+  body.dashboard-mode > .announcement,
+  body.dashboard-mode > .site-header,
+  body.dashboard-mode > .site-footer,
+  body.dashboard-mode #userDashboard {
+    display: none !important;
+  }
+  #userDashboardPage {
+    display: block !important;
+    position: relative !important;
+    inset: auto !important;
+    min-height: 100vh !important;
+    overflow: visible !important;
+    opacity: 1 !important;
+  }
+</style>
+{% endblock %}
 
 {% block content %}
-<div class="account-container page-enter">
-  <!-- ── Header ── -->
-  <div class="account-header">
-    <h1 class="account-header__title">Akun Saya</h1>
-    <p class="account-header__subtitle">Kelola informasi pribadi, nomor kontak, alamat pengiriman, dan lacak status pesanan Anda.</p>
+<div class="dashboard-overlay route-open" id="userDashboardPage" style="position:relative;inset:auto;min-height:100vh;overflow:visible;z-index:1;display:block;">
+  
+  <!-- ── TOP BAR (EXACT REFERENSI FRONTEND) ── -->
+  <div class="dash-top">
+    <div class="dash-brand">
+      <img alt="DaniyouStuff" src="{{ web_settings.get_logo_url }}" onerror="this.src='/static/img/LOGO%20DANIYOUSTUFF.CO.png'"/>
+      <strong>daniyoustuff <span style="font:9px var(--sans);color:#988673;letter-spacing:.12em">/ MY ACCOUNT</span></strong>
+    </div>
+    <div class="dash-top-right">
+      {% if user.is_staff %}
+        <a href="{% url 'admin_dashboard' %}" class="dash-action" style="color:#d5b895;margin-right:15px;font-weight:600;font-size:12px;text-decoration:none;">Admin Studio ↗</a>
+      {% endif %}
+      <span id="userDashName">Hello, {{ user.first_name|default:user.username }}</span>
+      <a href="{% url 'home' %}" class="dash-close">Back to website ↗</a>
+    </div>
   </div>
 
-  {% if updated %}
-  <div class="login-alert show" style="background:rgba(76,175,80,0.12);border-color:#4CAF50;color:#2E7D32;margin-bottom:24px;">
-    <span>✅</span> Profil dan alamat pengiriman Anda berhasil diperbarui!
-  </div>
-  {% endif %}
+  <!-- ── LAYOUT (SIDEBAR + MAIN CONTENT) ── -->
+  <div class="dash-layout">
+    
+    <!-- ── SIDEBAR ── -->
+    <aside class="dash-sidebar">
+      <div class="eyebrow">Personal space</div>
+      <div class="dash-side-title">My account</div>
+      <nav class="dash-nav" id="userDashNav">
+        <button type="button" class="dash-nav-btn active" data-userpage="overview"><span>⌂</span> Overview</button>
+        <button type="button" class="dash-nav-btn" data-userpage="profile"><span>◎</span> Profile</button>
+        <button type="button" class="dash-nav-btn" data-userpage="orders"><span>▤</span> My orders</button>
+        {% if user.is_staff %}
+          <div style="border-top:1px solid rgba(255,255,255,.15);margin:12px 0 8px;padding-top:12px;">
+            <a href="{% url 'admin_dashboard' %}" class="dash-nav-btn" style="background:#5c4736;color:#ffffff;display:flex;align-items:center;gap:11px;padding:12px 13px;border-radius:4px;text-decoration:none;font-weight:600;">
+              <span style="font-size:15px;width:17px;">▦</span> Admin Studio ↗
+            </a>
+          </div>
+        {% endif %}
+      </nav>
+    </aside>
 
-  <div class="account-grid">
-    <!-- ── KOLOM KIRI: KARTU PROFIL & FORM EDIT ── -->
-    <div class="account-card">
-      <div class="account-avatar-header">
-        <div class="account-avatar">
-          {{ user|user_initial }}
+    <!-- ── MAIN CONTENT AREA ── -->
+    <main class="dash-main" id="userDashContent">
+      
+      <!-- ══════════════════════════════════════════
+           TAB 1: OVERVIEW
+      ══════════════════════════════════════════ -->
+      <div class="user-tab-pane active" id="userPane-overview">
+        <div class="dash-heading">
+          <div>
+            <div class="eyebrow">Your personal space</div>
+            <h1>Welcome back, {{ user.first_name|default:user.username }}.</h1>
+            <p>Semua cerita dan pesanan sewa papan akrilikmu tersimpan di sini.</p>
+          </div>
         </div>
-        <div class="account-avatar-info">
-          <div class="account-avatar-info__name">{{ user.first_name|default:user.username }}</div>
-          <div class="account-avatar-info__email">{{ user.email }}</div>
-          {% if user.is_staff %}
-          <span class="status-badge badge-processing" style="margin-top:6px;font-size:0.7rem;">⭐ Administrator</span>
+
+        <!-- 4 Stat Cards -->
+        <div class="dash-stats">
+          <div class="stat-card">
+            <small>Total pesanan</small>
+            <strong>{{ user_orders|length }}</strong>
+            <em>Order history</em>
+          </div>
+          <div class="stat-card">
+            <small>Dalam proses</small>
+            <strong>{{ in_progress_count|default:0 }}</strong>
+            <em>We're preparing it</em>
+          </div>
+          <div class="stat-card">
+            <small>Total Belanja</small>
+            <strong style="font-size:20px;">Rp{{ total_spent|default:0|intcomma_id }}</strong>
+            <em>Akumulasi sewa</em>
+          </div>
+          <div class="stat-card">
+            <small>Member since</small>
+            <strong>{{ user.date_joined|date:"Y"|default:"2026" }}</strong>
+            <em>Daniyou friend</em>
+          </div>
+        </div>
+
+        <!-- Recent Orders Panel -->
+        <div class="dash-panel">
+          <div class="dash-panel-head">
+            <h3>Recent orders</h3>
+            <button type="button" class="dash-action" onclick="window.switchUserTab('orders')">View all →</button>
+          </div>
+          {% if user_orders %}
+            <div class="dash-table-wrap">
+              <table class="dash-table">
+                <thead>
+                  <tr>
+                    <th>Order ID</th>
+                    <th>Customer</th>
+                    <th>Tanggal</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                    <th>Tindakan</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for o in user_orders|slice:":5" %}
+                    <tr>
+                      <td><strong>{{ o.order_code }}</strong></td>
+                      <td>{{ o.customer_name|default:user.username }}</td>
+                      <td>{{ o.created_at|date:"d M Y" }}</td>
+                      <td><strong>Rp{{ o.subtotal|intcomma_id }}</strong></td>
+                      <td>
+                        <span class="status {% if o.status == 'completed' %}green{% elif o.status == 'delivered' or o.status == 'ready' %}blue{% elif o.status == 'cancelled' %}rose{% endif %}">
+                          {{ o.get_status_display }}
+                        </span>
+                      </td>
+                      <td>
+                        <a href="{% url 'order_detail' o.order_code %}" class="dash-action">Lihat Detail →</a>
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <div style="padding:35px;text-align:center;color:#968673;font-size:11px;">
+              Belum ada pesanan. Saat Anda menyewa papan, riwayat pesanan akan muncul di sini.
+              <div style="margin-top:14px;">
+                <a href="{% url 'catalog' %}" class="btn btn-small">Lihat Katalog Papan →</a>
+              </div>
+            </div>
           {% endif %}
         </div>
       </div>
 
-      <form method="POST" action="{% url 'profile_update' %}" class="account-form">
-        {% csrf_token %}
-        <div class="form-group">
-          <label class="form-label">Nama Lengkap</label>
-          <div class="input-with-icon">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-            <input type="text" class="form-control" name="nama" value="{{ user.first_name }}" placeholder="Nama lengkap Anda" required>
+      <!-- ══════════════════════════════════════════
+           TAB 2: PROFILE (CRUD DATA PROFIL)
+      ══════════════════════════════════════════ -->
+      <div class="user-tab-pane" id="userPane-profile" style="display:none;">
+        <div class="dash-heading">
+          <div>
+            <div class="eyebrow">Personal details</div>
+            <h1>My profile.</h1>
+            <p>Kelola informasi akun dan alamat pengirimanmu.</p>
           </div>
         </div>
 
-        <div class="form-group">
-          <label class="form-label">Alamat Email</label>
-          <div class="input-with-icon">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-            <input type="email" class="form-control" value="{{ user.email }}" disabled style="background:rgba(0,0,0,0.03);color:#777;cursor:not-allowed;">
-          </div>
-          <small style="font-size:0.75rem;color:var(--clr-grey);margin-top:4px;display:block;">Email digunakan untuk login akun.</small>
+        <div class="dash-panel">
+          <form id="userProfileForm" method="POST" action="{% url 'profile_update' %}" class="dash-form">
+            {% csrf_token %}
+            <div class="field" style="display:flex;flex-direction:column;gap:6px;">
+              <label style="font-size:9.5px;text-transform:uppercase;letter-spacing:.12em;color:#8f7e6c;font-weight:600;">Nama Lengkap</label>
+              <input type="text" name="nama" id="profileName" value="{{ user.first_name }}" placeholder="Nama lengkap Anda" required style="padding:11px 13px;border:1px solid var(--line);border-radius:2px;font-size:12px;background:#fff;">
+            </div>
+
+            <div class="field" style="display:flex;flex-direction:column;gap:6px;">
+              <label style="font-size:9.5px;text-transform:uppercase;letter-spacing:.12em;color:#8f7e6c;font-weight:600;">Email Akun</label>
+              <input type="email" value="{{ user.email }}" disabled style="padding:11px 13px;border:1px solid var(--line);border-radius:2px;font-size:12px;background:#f3eee5;color:#888;cursor:not-allowed;">
+            </div>
+
+            <div class="field" style="display:flex;flex-direction:column;gap:6px;">
+              <label style="font-size:9.5px;text-transform:uppercase;letter-spacing:.12em;color:#8f7e6c;font-weight:600;">Nomor WhatsApp</label>
+              <input type="tel" name="telepon" id="profilePhone" value="{{ profile.phone_number|default:'' }}" placeholder="Contoh: 081234567890" style="padding:11px 13px;border:1px solid var(--line);border-radius:2px;font-size:12px;background:#fff;">
+            </div>
+
+            <div class="field" style="display:flex;flex-direction:column;gap:6px;grid-column:1/-1;">
+              <label style="font-size:9.5px;text-transform:uppercase;letter-spacing:.12em;color:#8f7e6c;font-weight:600;">Alamat Pengiriman Utama</label>
+              <textarea name="alamat" id="profileAddress" rows="3" placeholder="Alamat lengkap antar-jemput papan akrilik di Makassar / Gowa..." style="padding:11px 13px;border:1px solid var(--line);border-radius:2px;font-size:12px;background:#fff;resize:vertical;">{{ profile.address|default:'' }}</textarea>
+            </div>
+
+            <div style="grid-column:1/-1;margin-top:12px;display:flex;align-items:center;gap:15px;">
+              <button type="submit" class="btn btn-small" id="btnSaveProfile">Simpan perubahan →</button>
+              <span id="profileSaveMsg" style="font-size:11px;color:#2e7d32;display:none;font-weight:600;">✓ Profil berhasil diperbarui di database!</span>
+            </div>
+          </form>
         </div>
 
-        <div class="form-group">
-          <label class="form-label">No. WhatsApp / HP</label>
-          <div class="input-with-icon">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-            <input type="tel" class="form-control" name="telepon" value="{{ profile.phone_number|default:'' }}" placeholder="Contoh: 081234567890">
-          </div>
+        <div style="margin-top:16px;">
+          <a href="{% url 'logout' %}" class="btn btn-outline btn-small" id="logoutBtn" style="text-decoration:none;display:inline-block;">Sign out</a>
         </div>
-
-        <div class="form-group">
-          <label class="form-label">Alamat Pengiriman Lengkap</label>
-          <textarea class="form-control" name="alamat" placeholder="Jalan, No. Rumah, RT/RW, Kelurahan, Kecamatan, Kota, Patokan pengantaran">{{ profile.address|default:'' }}</textarea>
-          <small style="font-size:0.75rem;color:var(--clr-grey);margin-top:4px;display:block;">Alamat ini otomatis terisi saat Anda melakukan checkout sewa papan akrilik.</small>
-        </div>
-
-        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:8px;">
-          Simpan Profil
-        </button>
-      </form>
-
-      <div style="margin-top:24px;padding-top:20px;border-top:1px solid rgba(113,83,48,0.08);display:flex;flex-direction:column;gap:10px;">
-        {% if user.is_staff %}
-        <a href="{% url 'admin_dashboard' %}" class="btn btn-outline" style="justify-content:center;">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-          Dashboard Admin
-        </a>
-        {% endif %}
-        <a href="{% url 'logout' %}" class="btn btn-outline" style="justify-content:center;color:var(--clr-error);border-color:rgba(229,57,53,0.3);">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-          Keluar dari Akun
-        </a>
       </div>
-    </div>
 
-    <!-- ── KOLOM KANAN: RIWAYAT PESANAN ── -->
-    <div>
-      <div class="account-card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
-          <h2 style="font-family:var(--font-heading);font-size:1.35rem;color:var(--clr-brown-dark);margin:0;">
-            Riwayat Pesanan ({{ user_orders|length }})
-          </h2>
-          <a href="{% url 'catalog' %}" class="btn btn-outline" style="font-size:0.8rem;padding:6px 14px;">
-            + Sewa Baru
-          </a>
-        </div>
-
-        {% if user_orders %}
-        <div class="order-history-list">
-          {% for o in user_orders %}
-          <div class="order-card-item">
-            <div class="order-card-header">
-              <div>
-                <span class="order-card-code">{{ o.order_code }}</span>
-                <div class="order-card-date">{{ o.created_at|date:"d M Y, H:i" }}</div>
-              </div>
-
-              <!-- Status Badge -->
-              <div>
-                {% if o.status == 'pending' %}
-                <span class="status-badge badge-pending">⏳ Menunggu Verifikasi</span>
-                {% elif o.status == 'confirmed' %}
-                <span class="status-badge badge-confirmed">✅ Pembayaran Dikonfirmasi</span>
-                {% elif o.status == 'processing' %}
-                <span class="status-badge badge-processing">⚙️ Sedang Diproses</span>
-                {% elif o.status == 'ready' %}
-                <span class="status-badge badge-ready">📦 Siap Dikirim / Diambil</span>
-                {% elif o.status == 'delivered' %}
-                <span class="status-badge badge-delivered">🚗 Sedang Dikirim</span>
-                {% elif o.status == 'completed' %}
-                <span class="status-badge badge-completed">🎉 Selesai</span>
-                {% elif o.status == 'cancelled' %}
-                <span class="status-badge badge-cancelled">❌ Dibatalkan</span>
-                {% else %}
-                <span class="status-badge badge-pending">{{ o.get_status_display }}</span>
-                {% endif %}
-              </div>
-            </div>
-
-            <!-- Item List -->
-            <div class="order-card-body">
-              {% for itm in o.items.all %}
-              <div class="order-prod-row">
-                <div class="order-prod-thumb">
-                  {% if itm.image %}
-                  <img src="{% img_static itm.image %}" alt="{{ itm.product_name }}">
-                  {% else %}
-                  <div style="width:100%;height:100%;background:var(--clr-cream-dark);display:flex;align-items:center;justify-content:center;color:var(--clr-brown);">🌸</div>
-                  {% endif %}
-                </div>
-                <div class="order-prod-info">
-                  <div class="order-prod-name">{{ itm.product_name }} <span style="font-weight:400;color:var(--clr-grey-dark);font-size:0.8rem;">(x{{ itm.qty }})</span></div>
-                  {% if itm.options %}
-                  <div class="order-prod-meta">
-                    {% for k, v in itm.options.items %}
-                      {% if v %}
-                        <span style="display:inline-block;margin-right:8px;">{{ k|option_label }}: <strong>{{ v }}</strong></span>
-                      {% endif %}
-                    {% endfor %}
-                  </div>
-                  {% endif %}
-                </div>
-                <div style="font-weight:600;font-size:0.9rem;color:var(--clr-brown);white-space:nowrap;">
-                  {{ itm.price|format_price }}
-                </div>
-              </div>
-              {% endfor %}
-            </div>
-
-            <!-- Footer info & button -->
-            <div class="order-card-footer">
-              <div class="order-card-total">
-                Pengiriman: <strong>{{ o.get_delivery_method_display }}</strong> &bull; Total: <strong>{{ o.subtotal|format_price }}</strong>
-              </div>
-              <div style="display:flex;gap:8px;">
-                <a href="{% url 'track' %}?code={{ o.order_code }}" class="btn btn-outline" style="font-size:0.8rem;padding:6px 14px;">
-                  Lacak Status &rarr;
-                </a>
-              </div>
-            </div>
+      <!-- ══════════════════════════════════════════
+           TAB 3: MY ORDERS (DAFTAR SEMUA PESANAN)
+      ══════════════════════════════════════════ -->
+      <div class="user-tab-pane" id="userPane-orders" style="display:none;">
+        <div class="dash-heading">
+          <div>
+            <div class="eyebrow">Your orders</div>
+            <h1>My orders.</h1>
+            <p>Riwayat lengkap pesanan dan status sewa papan akrilik.</p>
           </div>
-          {% endfor %}
+          <div>
+            <a href="{% url 'catalog' %}" class="btn btn-small">+ Sewa Papan Baru</a>
+          </div>
         </div>
 
-        {% else %}
-        <!-- Empty State -->
-        <div style="text-align:center;padding:52px 20px;">
-          <div style="width:64px;height:64px;margin:0 auto 16px;border-radius:50%;background:rgba(113,83,48,0.08);display:flex;align-items:center;justify-content:center;color:var(--clr-brown);">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        <div class="dash-panel">
+          <div class="dash-panel-head">
+            <h3>Semua Pesanan</h3>
+            <a href="{% url 'track' %}" class="dash-action">Lacak pesanan →</a>
           </div>
-          <h3 style="font-family:var(--font-heading);font-size:1.25rem;color:var(--clr-brown-dark);margin-bottom:8px;">Belum Ada Riwayat Pesanan</h3>
-          <p style="color:var(--clr-grey-dark);font-size:0.88rem;max-width:380px;margin:0 auto 22px;line-height:1.6;">
-            Anda belum memiliki riwayat pesanan sewa papan akrilik di DaniyouStuff.co. Buat momen wisuda atau acaramu lebih berkesan sekarang!
-          </p>
-          <a href="{% url 'catalog' %}" class="btn btn-primary">
-            Lihat Katalog Papan Akrilik
-          </a>
+
+          {% if user_orders %}
+            <div class="dash-table-wrap">
+              <table class="dash-table">
+                <thead>
+                  <tr>
+                    <th>Order ID</th>
+                    <th>Customer</th>
+                    <th>Tanggal</th>
+                    <th>Total</th>
+                    <th>Metode</th>
+                    <th>Status</th>
+                    <th>Tindakan</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for o in user_orders %}
+                    <tr>
+                      <td><strong>{{ o.order_code }}</strong></td>
+                      <td>{{ o.customer_name|default:user.username }}</td>
+                      <td>{{ o.created_at|date:"d M Y" }}</td>
+                      <td><strong>Rp{{ o.subtotal|intcomma_id }}</strong></td>
+                      <td><span style="font-size:9px;color:var(--muted);text-transform:uppercase;">{{ o.get_payment_method_display }}</span></td>
+                      <td>
+                        <span class="status {% if o.status == 'completed' %}green{% elif o.status == 'delivered' or o.status == 'ready' %}blue{% elif o.status == 'cancelled' %}rose{% endif %}">
+                          {{ o.get_status_display }}
+                        </span>
+                      </td>
+                      <td>
+                        <a href="{% url 'order_detail' o.order_code %}" class="dash-action">Lihat Detail →</a>
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <div style="padding:40px;text-align:center;color:#968673;font-size:11px;">
+              Belum ada riwayat pesanan.
+              <div style="margin-top:14px;">
+                <a href="{% url 'catalog' %}" class="btn btn-small">Mulai Sewa Papan →</a>
+              </div>
+            </div>
+          {% endif %}
         </div>
-        {% endif %}
       </div>
-    </div>
+
+    </main>
   </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  window.switchUserTab = function(tabName) {
+    document.querySelectorAll('#userDashNav button[data-userpage]').forEach(function(b) {
+      b.classList.toggle('active', b.dataset.userpage === tabName);
+    });
+    document.querySelectorAll('.user-tab-pane').forEach(function(pane) {
+      pane.style.display = (pane.id === 'userPane-' + tabName) ? 'block' : 'none';
+    });
+  };
+
+  document.querySelectorAll('#userDashNav button[data-userpage]').forEach(function(b) {
+    b.addEventListener('click', function() {
+      window.switchUserTab(b.dataset.userpage);
+    });
+  });
+
+  // Handle AJAX Profile Update
+  var profileForm = document.getElementById('userProfileForm');
+  if (profileForm) {
+    profileForm.addEventListener('submit', function(e) {
+      e.preventDefault();
+      var btn = document.getElementById('btnSaveProfile');
+      var msg = document.getElementById('profileSaveMsg');
+      var origText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+
+      var formData = new FormData(this);
+      fetch('{% url "profile_update" %}', {
+        method: 'POST',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        body: formData
+      })
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        btn.disabled = false;
+        btn.textContent = origText;
+        if (data.success) {
+          if (msg) {
+            msg.style.display = 'inline';
+            setTimeout(function() { msg.style.display = 'none'; }, 3500);
+          }
+          if (window.toast) window.toast('✓ Profil berhasil diperbarui di database!');
+          var nameSpan = document.getElementById('userDashName');
+          if (nameSpan && data.nama) {
+            nameSpan.textContent = 'Hello, ' + data.nama;
+          }
+        } else {
+          alert(data.message || 'Gagal menyimpan profil.');
+        }
+      })
+      .catch(function() {
+        btn.disabled = false;
+        btn.textContent = origText;
+        profileForm.submit();
+      });
+    });
+  }
+</script>
 {% endblock %}

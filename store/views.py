@@ -11,6 +11,7 @@ from django.conf import settings
 import os
 
 from .models import Product, Order, OrderItem, UserProfile, Testimonial, GalleryItem, Article, ArticleTag
+from django.db import transaction
 from django.db.models import Q
 from django.urls import reverse
 from datetime import datetime
@@ -53,17 +54,22 @@ def generate_wa_message(cart_items, subtotal):
 
 def get_product_images(product):
     imgs = []
+    seen = set()
     if product.image:
-        imgs.append(product.get_image_url() if hasattr(product, 'get_image_url') else product.image.url)
+        url = product.get_image_url() if hasattr(product, 'get_image_url') else product.image.url
+        if url and url not in seen:
+            imgs.append(url)
+            seen.add(url)
     for pi in product.images.all():
+        val = None
         if pi.image:
-            val = str(pi.image)
-            if val.startswith(('http://', 'https://')):
-                imgs.append(val)
-            else:
-                imgs.append(pi.image.url)
+            str_val = str(pi.image)
+            val = str_val if str_val.startswith(('http://', 'https://')) else pi.image.url
         elif pi.path:
-            imgs.append(pi.path)
+            val = pi.path
+        if val and val not in seen:
+            imgs.append(val)
+            seen.add(val)
     return imgs
 
 
@@ -95,6 +101,8 @@ def _to_product_dict(p):
         'gradient': p.gradient,
         'available': p.available,
         'stock': p.stock,
+        'board_types': p.get_board_types(),
+        'allow_text_preview': p.allow_text_preview,
         'image': p.get_image_url() if hasattr(p, 'get_image_url') else (p.image.url if p.image else (imgs[0] if imgs else '')),
         'images': imgs,
         'variants': _build_variants(p),
@@ -102,7 +110,7 @@ def _to_product_dict(p):
 
 
 def home(request):
-    all_qs = Product.objects.prefetch_related('images', 'variants').filter(available=True)
+    all_qs = Product.objects.prefetch_related('images', 'variants').filter(available=True, stock__gt=0)
     featured = [_to_product_dict(p) for p in all_qs]
 
     hero_boards = []
@@ -129,10 +137,44 @@ def home(request):
     if len(brand_boards) < 3:
         brand_boards = hero_boards
 
+    testimonials = Testimonial.objects.filter(is_active=True).order_by('order', '-created_at')[:8]
+    gallery_items = GalleryItem.objects.filter(is_active=True).order_by('order', '-created_at')[:12]
+    articles = Article.objects.filter(status='published').prefetch_related('tags', 'author').order_by('-published_at', '-created_at')[:6]
+    categories = sorted(list(set(p.category for p in all_qs if p.category)))
+
+    # Safe json serializer for frontend
+    clean_products = []
+    for p in featured:
+        clean_products.append({
+            'id': p['id_slug'],
+            'pk': p['pk'],
+            'name': p['name'],
+            'category': p['category'],
+            'price': p['price'],
+            'size': p.get('size', ''),
+            'stock': p.get('stock', 0),
+            'available': p.get('available', True),
+            'board_types': p.get('board_types', []),
+            'allow_text_preview': p.get('allow_text_preview', True),
+            'badge': 'BESTSELLER' if 'kubah' in p['id_slug'] or 'bulat' in p['id_slug'] else ('NEW' if 'flowerbox' in p['id_slug'] else ''),
+            'shape': p.get('shape', 'arch') or ('round' if 'bulat' in p['id_slug'] else 'arch'),
+            'image': p.get('image', ''),
+            'images': p.get('images', []),
+            'description': p.get('description', ''),
+            'features': p.get('features', ''),
+            'variants': p.get('variants', {}),
+        })
+
     return render(request, 'index.html', {
         'featured': featured,
+        'products_list': clean_products,
+        'products_json': json.dumps(clean_products),
         'hero_boards': hero_boards,
         'brand_boards': brand_boards,
+        'testimonials': testimonials,
+        'gallery_items': gallery_items,
+        'articles': articles,
+        'categories': categories,
     })
 
 
@@ -142,15 +184,15 @@ def catalog(request):
     sort_by = request.GET.get('sort', 'default')
     available_only = request.GET.get('available') == '1'
 
-    all_products_qs = Product.objects.prefetch_related('images', 'variants').all()
+    all_products_qs = Product.objects.prefetch_related('images', 'variants').filter(available=True, stock__gt=0)
     qs = all_products_qs
 
     if category and category != 'all':
         qs = qs.filter(category=category)
     if search:
-        qs = qs.filter(name__icontains=search) | qs.filter(description__icontains=search)
+        qs = qs.filter(Q(name__icontains=search) | Q(description__icontains=search))
     if available_only:
-        qs = qs.filter(available=True)
+        qs = qs.filter(available=True, stock__gt=0)
 
     if sort_by == 'price_asc':
         qs = qs.order_by('price')
@@ -160,7 +202,7 @@ def catalog(request):
     products_data = [_to_product_dict(p) for p in qs]
     all_products_data = [_to_product_dict(p) for p in all_products_qs]
 
-    distinct_cats = list(Product.objects.values_list('category', flat=True).distinct())
+    distinct_cats = list(all_products_qs.values_list('category', flat=True).distinct())
     categories = [{
         'slug': 'all',
         'name': 'Semua Produk',
@@ -194,7 +236,7 @@ def product_detail(request, pid):
         return redirect('catalog')
 
     product_data = _to_product_dict(product)
-    related_qs = Product.objects.prefetch_related('images').exclude(id=product.id)[:3]
+    related_qs = Product.objects.prefetch_related('images').filter(available=True, stock__gt=0).exclude(id=product.id)[:3]
     related = [_to_product_dict(p) for p in related_qs]
 
     return render(request, 'product_detail.html', {
@@ -231,6 +273,9 @@ def cart_add(request):
     except Product.DoesNotExist:
         return JsonResponse({'success': False, 'message': 'Produk tidak ditemukan'}, status=404)
 
+    if not product.available or (product.stock or 0) <= 0:
+        return JsonResponse({'success': False, 'message': f'Maaf, produk "{product.name}" sedang nonaktif atau stoknya habis.'}, status=400)
+
     price = data.get('price', product.price)
     options = data.get('options', {})
     imgs = get_product_images(product)
@@ -250,6 +295,9 @@ def cart_add(request):
         request.session['cart'] = [item_data]
     else:
         cart = request.session.get('cart', [])
+        existing_qty = sum(int(i.get('qty', 1)) for i in cart if str(i.get('id')) in (str(product.id_slug), str(product.id)))
+        if existing_qty + 1 > (product.stock or 0):
+            return JsonResponse({'success': False, 'message': f'Maaf, stok "{product.name}" tersisa {product.stock} unit.'}, status=400)
         cart.append(item_data)
         request.session['cart'] = cart
 
@@ -277,9 +325,55 @@ def cart_remove(request):
         cart.pop(int(idx))
         request.session['cart'] = cart
         request.session.modified = True
-        return JsonResponse({'success': True, 'count': len(cart)})
+        subtotal = sum(item.get('price', 0) * item.get('qty', 1) for item in cart)
+        return JsonResponse({'success': True, 'count': len(cart), 'subtotal': subtotal})
 
     return JsonResponse({'success': False, 'message': 'Index tidak valid'}, status=400)
+
+
+@csrf_exempt
+@require_POST
+def cart_update_qty(request):
+    try:
+        data = json.loads(request.body)
+    except (json.JSONDecodeError, ValueError):
+        return JsonResponse({'success': False}, status=400)
+
+    idx = data.get('index')
+    delta = int(data.get('delta', 0))
+    cart = request.session.get('cart', [])
+
+    if idx is not None and 0 <= int(idx) < len(cart):
+        new_qty = cart[int(idx)].get('qty', 1) + delta
+        if new_qty <= 0:
+            cart.pop(int(idx))
+        else:
+            if delta > 0:
+                p_id = cart[int(idx)].get('id')
+                prod = Product.objects.filter(id=int(p_id)).first() if str(p_id).isdigit() else Product.objects.filter(id_slug=p_id).first()
+                if prod:
+                    other_qty = sum(int(item.get('qty', 1)) for i, item in enumerate(cart) if i != int(idx) and str(item.get('id')) in (str(prod.id_slug), str(prod.id)))
+                    if not prod.available or (prod.stock or 0) <= 0:
+                        return JsonResponse({'success': False, 'message': f'Maaf, produk "{prod.name}" sedang nonaktif atau stok habis.'}, status=400)
+                    if other_qty + new_qty > prod.stock:
+                        return JsonResponse({'success': False, 'message': f'Maaf, stok "{prod.name}" tersisa {prod.stock} unit.'}, status=400)
+            cart[int(idx)]['qty'] = new_qty
+        request.session['cart'] = cart
+        request.session.modified = True
+        subtotal = sum(item.get('price', 0) * item.get('qty', 1) for item in cart)
+        return JsonResponse({'success': True, 'count': len(cart), 'subtotal': subtotal})
+
+    return JsonResponse({'success': False, 'message': 'Index tidak valid'}, status=400)
+
+
+def cart_data_api(request):
+    cart = request.session.get('cart', [])
+    count = sum(item.get('qty', 1) for item in cart)
+    subtotal = sum(item.get('price', 0) * item.get('qty', 1) for item in cart)
+    total_fmt = "Rp " + f"{int(float(subtotal)):,}".replace(",", ".")
+    for item in cart:
+        item['price_fmt'] = "Rp " + f"{int(float(item.get('price', 0))):,}".replace(",", ".")
+    return JsonResponse({'cart': cart, 'count': count, 'subtotal': subtotal, 'total_fmt': total_fmt})
 
 
 @csrf_exempt
@@ -364,25 +458,38 @@ def login_view(request):
     error = None
     tab = 'masuk'
     next_url = request.GET.get('next') or request.POST.get('next') or ''
+    is_ajax = request.headers.get('x-requested-with') == 'XMLHttpRequest' or request.content_type == 'application/json'
 
     if request.method == 'POST':
-        email = request.POST.get('email', '').strip()
-        password = request.POST.get('password', '').strip()
+        if request.content_type == 'application/json':
+            try:
+                b = json.loads(request.body)
+                email = b.get('email', '').strip()
+                password = b.get('password', '').strip()
+                next_url = b.get('next', next_url)
+            except Exception:
+                email = ''
+                password = ''
+        else:
+            email = request.POST.get('email', '').strip()
+            password = request.POST.get('password', '').strip()
 
-        # Coba autentikasi via username atau email
+        # Coba autentikasi via username atau email (case-insensitive)
         user = authenticate(request, username=email, password=password)
         if not user:
-            try:
-                user_obj = User.objects.get(email=email)
+            user_obj = User.objects.filter(email__iexact=email).first() or User.objects.filter(username__iexact=email).first()
+            if user_obj:
                 user = authenticate(request, username=user_obj.username, password=password)
-            except User.DoesNotExist:
-                user = None
 
         if user:
             auth_login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+            if is_ajax:
+                return JsonResponse({'success': True, 'name': user.get_full_name() or user.username, 'is_staff': user.is_staff, 'redirect': next_url or '/'})
             return redirect(next_url or 'home')
         else:
             error = 'Email atau password salah.'
+            if is_ajax:
+                return JsonResponse({'success': False, 'message': error}, status=400)
 
     return render(request, 'login.html', {'error': error, 'tab': tab, 'form': {}, 'next_url': next_url, 'login_boards': _get_login_boards()})
 
@@ -391,16 +498,28 @@ def register_view(request):
     error = None
     tab = 'daftar'
     next_url = request.GET.get('next') or request.POST.get('next') or ''
+    is_ajax = request.headers.get('x-requested-with') == 'XMLHttpRequest' or request.content_type == 'application/json'
 
     if request.method == 'POST':
-        nama = request.POST.get('nama', '').strip()
-        email = request.POST.get('email', '').strip()
-        password = request.POST.get('password', '').strip()
-        no_wa = request.POST.get('no_wa', '').strip()
+        if request.content_type == 'application/json':
+            try:
+                b = json.loads(request.body)
+                nama = b.get('name', '') or b.get('nama', '').strip()
+                email = b.get('email', '').strip()
+                password = b.get('password', '').strip()
+                no_wa = b.get('phone', '') or b.get('no_wa', '').strip()
+                next_url = b.get('next', next_url)
+            except Exception:
+                nama, email, password, no_wa = '', '', '', ''
+        else:
+            nama = request.POST.get('nama', '').strip()
+            email = request.POST.get('email', '').strip()
+            password = request.POST.get('password', '').strip()
+            no_wa = request.POST.get('no_wa', '').strip()
 
         if not email or not password:
             error = 'Email dan password wajib diisi.'
-        elif User.objects.filter(username=email).exists() or User.objects.filter(email=email).exists():
+        elif User.objects.filter(username__iexact=email).exists() or User.objects.filter(email__iexact=email).exists():
             error = 'Email sudah terdaftar. Silakan masuk.'
         else:
             user = User.objects.create_user(username=email, email=email, password=password, first_name=nama)
@@ -410,7 +529,12 @@ def register_view(request):
             else:
                 UserProfile.objects.create(user=user, phone_number=no_wa)
             auth_login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+            if is_ajax:
+                return JsonResponse({'success': True, 'name': user.get_full_name() or user.username, 'is_staff': user.is_staff, 'redirect': next_url or '/'})
             return redirect(next_url or 'home')
+
+        if is_ajax and error:
+            return JsonResponse({'success': False, 'message': error}, status=400)
 
     return render(request, 'login.html', {
         'error': error,
@@ -428,12 +552,20 @@ def logout_view(request):
 
 @login_required
 def akun_view(request):
+    if request.user.is_staff and request.GET.get('view') != 'customer':
+        return redirect('admin_dashboard')
     profile, _ = UserProfile.objects.get_or_create(user=request.user)
     user_orders = Order.objects.filter(user=request.user).prefetch_related('items').order_by('-created_at')
+    in_progress_count = user_orders.filter(status__in=['pending', 'confirmed', 'processing', 'ready', 'delivered']).count()
+    completed_count = user_orders.filter(status='completed').count()
+    total_spent = sum(o.subtotal or 0 for o in user_orders)
     updated = request.GET.get('updated') == '1'
     return render(request, 'akun.html', {
         'profile': profile,
         'user_orders': user_orders,
+        'in_progress_count': in_progress_count,
+        'completed_count': completed_count,
+        'total_spent': total_spent,
         'updated': updated,
     })
 
@@ -453,6 +585,16 @@ def profile_update_view(request):
     profile.phone_number = telepon
     profile.address = alamat
     profile.save()
+
+    # Jika request AJAX / fetch JSON
+    if request.headers.get('x-requested-with') == 'XMLHttpRequest' or request.content_type == 'application/json':
+        return JsonResponse({
+            'success': True,
+            'message': 'Profil berhasil diperbarui!',
+            'nama': request.user.first_name or request.user.username,
+            'telepon': profile.phone_number,
+            'alamat': profile.address
+        })
 
     return redirect('/akun/?updated=1')
 
@@ -476,12 +618,20 @@ def checkout_view(request):
     if request.method == 'POST':
         customer_name = request.POST.get('customer_name', '').strip()
         customer_phone = request.POST.get('customer_phone', '').strip()
-        delivery_method = request.POST.get('delivery_method', 'courier').strip()
-        customer_address = request.POST.get('customer_address', '').strip()
+        delivery_method_raw = request.POST.get('delivery_method', 'courier').strip()
+        delivery_method = 'courier' if delivery_method_raw in ('courier', 'kurir', 'cargo') else 'pickup'
+        customer_address = (request.POST.get('customer_address') or request.POST.get('shipping_address') or '').strip()
         event_date_str = request.POST.get('event_date', '').strip()
         notes = request.POST.get('notes', '').strip()
         payment_method = 'midtrans'
         payment_proof = request.FILES.get('payment_proof')
+
+        if not event_date_str and cart_items:
+            for itm in cart_items:
+                t = (itm.get('options') or {}).get('tanggal')
+                if t:
+                    event_date_str = str(t).strip()
+                    break
 
         # Ongkir: Kurir Rp15.000, Ambil Sendiri Rp0
         shipping_fee = 15000 if delivery_method == 'courier' else 0
@@ -489,16 +639,19 @@ def checkout_view(request):
 
         if not customer_name or not customer_phone:
             error = 'Nama pemesan dan No. WhatsApp wajib diisi.'
-        elif not event_date_str:
-            error = 'Tanggal acara wajib dipilih/diisi.'
         elif delivery_method == 'courier' and not customer_address:
             error = 'Alamat pengantaran wajib diisi jika memilih opsi Diantar via Kurir.'
         else:
+            from django.utils import timezone
+            from datetime import timedelta
             event_date = None
-            try:
-                event_date = datetime.strptime(event_date_str, '%Y-%m-%d').date()
-            except ValueError:
-                event_date = None
+            if event_date_str:
+                try:
+                    event_date = datetime.strptime(event_date_str[:10], '%Y-%m-%d').date()
+                except ValueError:
+                    event_date = None
+            if not event_date:
+                event_date = timezone.now().date() + timedelta(days=2)
 
             if delivery_method == 'pickup' and not customer_address:
                 customer_address = 'Ambil Sendiri di Studio Daniyou'
@@ -508,66 +661,83 @@ def checkout_view(request):
             rand_code = uuid.uuid4().hex[:4].upper()
             order_code = f"DNY-{today_str}-{rand_code}"
 
-            order = Order.objects.create(
-                order_code=order_code,
-                user=user,
-                customer_name=customer_name,
-                customer_phone=customer_phone,
-                delivery_method=delivery_method,
-                shipping_fee=shipping_fee,
-                customer_address=customer_address,
-                event_date=event_date,
-                notes=notes,
-                subtotal=total_subtotal,
-                status='pending',
-                payment_method=payment_method,
-                payment_proof=payment_proof,
-            )
-
-            # Buat item pesanan
-            for item in cart_items:
-                product_obj = None
-                p_id = item.get('id')
-                if p_id:
-                    try:
+            order = None
+            with transaction.atomic():
+                resolved_items = []
+                requested_by_product = {}
+                for item in cart_items:
+                    product_obj = None
+                    p_id = item.get('id')
+                    if p_id:
                         if str(p_id).isdigit():
-                            product_obj = Product.objects.get(id=int(p_id))
+                            product_obj = Product.objects.select_for_update().filter(id=int(p_id)).first()
                         else:
-                            product_obj = Product.objects.get(id_slug=p_id)
-                    except Product.DoesNotExist:
-                        product_obj = None
+                            product_obj = Product.objects.select_for_update().filter(id_slug=p_id).first()
+                    qty = max(1, int(item.get('qty', 1)))
+                    if product_obj:
+                        requested_by_product[product_obj.pk] = requested_by_product.get(product_obj.pk, 0) + qty
+                        if not product_obj.available or (product_obj.stock or 0) <= 0:
+                            error = f"Maaf, produk '{product_obj.name}' sedang nonaktif atau stoknya habis."
+                            break
+                        if requested_by_product[product_obj.pk] > product_obj.stock:
+                            error = f"Maaf, stok produk '{product_obj.name}' tersisa {product_obj.stock} unit."
+                            break
+                    resolved_items.append((item, product_obj, qty))
 
-                OrderItem.objects.create(
-                    order=order,
-                    product=product_obj,
-                    product_name=item.get('name', 'Produk'),
-                    price=item.get('price', 0),
-                    qty=item.get('qty', 1),
-                    options=item.get('options', {}),
-                    image=item.get('image', ''),
-                )
+                if not error:
+                    order = Order.objects.create(
+                        order_code=order_code,
+                        user=user,
+                        customer_name=customer_name,
+                        customer_phone=customer_phone,
+                        delivery_method=delivery_method,
+                        shipping_fee=shipping_fee,
+                        customer_address=customer_address,
+                        event_date=event_date,
+                        notes=notes,
+                        subtotal=total_subtotal,
+                        status='pending',
+                        payment_method=payment_method,
+                        payment_proof=payment_proof,
+                    )
 
-            # Jika user sedang login & profilnya belum lengkap, simpan data terbarunya
-            if user and profile:
-                if not profile.phone_number:
-                    profile.phone_number = customer_phone
-                if not profile.address and customer_address and delivery_method == 'courier':
-                    profile.address = customer_address
-                profile.save()
+                    # Buat item pesanan
+                    for item, product_obj, qty in resolved_items:
+                        OrderItem.objects.create(
+                            order=order,
+                            product=product_obj,
+                            product_name=item.get('name', 'Produk'),
+                            price=item.get('price', 0),
+                            qty=qty,
+                            options=item.get('options', {}),
+                            image=item.get('image', ''),
+                        )
 
-            # Bersihkan session keranjang
-            request.session['cart'] = []
-            request.session.modified = True
+                    # Kurangi stok produk sesuai item pesanan (otomatis nonaktif jika stok menjadi 0)
+                    order.deduct_stock()
 
-            if payment_method == 'midtrans':
-                from .midtrans_service import create_order_snap_token
-                try:
-                    create_order_snap_token(order, request=request)
-                except Exception as e:
-                    logger.error(f"Midtrans snap error: {e}")
-                return redirect(f"{reverse('order_detail', args=[order.order_code])}?auto_pay=1")
+            if order and not error:
+                # Jika user sedang login & profilnya belum lengkap, simpan data terbarunya
+                if user and profile:
+                    if not profile.phone_number:
+                        profile.phone_number = customer_phone
+                    if not profile.address and customer_address and delivery_method == 'courier':
+                        profile.address = customer_address
+                    profile.save()
 
-            return redirect('order_detail', order_code=order.order_code)
+                # Bersihkan session keranjang
+                request.session['cart'] = []
+                request.session.modified = True
+
+                if payment_method == 'midtrans':
+                    from .midtrans_service import create_order_snap_token
+                    try:
+                        create_order_snap_token(order, request=request)
+                    except Exception as e:
+                        logger.error(f"Midtrans snap error: {e}")
+                    return redirect(f"{reverse('order_detail', args=[order.order_code])}?auto_pay=1")
+
+                return redirect('order_detail', order_code=order.order_code)
 
     initial_data = {
         'name': (user.first_name if user and user.first_name else (user.username if user else '')) or '',
@@ -633,6 +803,9 @@ def direct_checkout_view(request, pid):
     except Product.DoesNotExist:
         return redirect('catalog')
 
+    if not product.available or (product.stock or 0) <= 0:
+        return redirect('product_detail', pid=product.id_slug)
+
     imgs = get_product_images(product)
     image = imgs[0] if imgs else ''
 
@@ -646,6 +819,151 @@ def direct_checkout_view(request, pid):
     }]
     request.session.modified = True
     return redirect('checkout')
+
+
+@csrf_exempt
+def api_direct_buy(request):
+    """
+    Membuat pesanan instan langsung dari tombol Beli di halaman detail produk
+    dan mengembalikan Snap Token Midtrans agar popup pembayaran langsung muncul.
+    """
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'error': 'Method not allowed'}, status=405)
+
+    try:
+        data = json.loads(request.body.decode('utf-8'))
+    except Exception:
+        data = request.POST
+
+    product_id = data.get('product_id')
+    try:
+        if str(product_id).isdigit():
+            product = Product.objects.prefetch_related('images').get(id=int(product_id))
+        else:
+            product = Product.objects.prefetch_related('images').get(id_slug=product_id)
+    except Product.DoesNotExist:
+        return JsonResponse({'success': False, 'error': 'Produk tidak ditemukan'}, status=404)
+
+    price = int(data.get('price', product.price))
+    options = data.get('options', {})
+
+    # Data Pemesan
+    user = request.user if request.user.is_authenticated else None
+    profile = None
+    if user:
+        profile, _ = UserProfile.objects.get_or_create(user=user)
+
+    customer_name = (
+        data.get('customer_name') or
+        options.get('nama') or
+        (user.get_full_name() if user else '') or
+        (user.username if user else '') or
+        'Pelanggan DaniyouStuff'
+    ).strip()
+
+    customer_phone = (
+        data.get('customer_phone') or
+        (profile.phone_number if profile else '') or
+        '081234567890'
+    ).strip()
+
+    customer_address = (
+        data.get('customer_address') or
+        (profile.address if profile else '') or
+        'Alamat Antar Makassar & Gowa (Konfirmasi via WhatsApp)'
+    ).strip()
+
+    from django.utils import timezone
+    from datetime import timedelta
+    event_date = None
+    event_date_str = options.get('tanggal') or data.get('event_date')
+    if event_date_str:
+        try:
+            event_date = datetime.strptime(str(event_date_str)[:10], '%Y-%m-%d').date()
+        except Exception:
+            event_date = timezone.now().date() + timedelta(days=2)
+    else:
+        event_date = timezone.now().date() + timedelta(days=2)
+
+    # Kustomisasi / Catatan
+    notes_list = []
+    if options.get('nama'):
+        notes_list.append(f"Nama di Papan: {options['nama']}")
+    if options.get('ucapan'):
+        notes_list.append(f"Ucapan: {options['ucapan']}")
+    if options.get('model'):
+        notes_list.append(f"Bentuk: {options['model']}")
+    if options.get('warna'):
+        notes_list.append(f"Warna: {options['warna']}")
+    if options.get('catatan'):
+        notes_list.append(f"Catatan: {options['catatan']}")
+
+    notes = "\n".join(notes_list) if notes_list else "Pesanan Instan via Detail Produk"
+
+    delivery_method = 'courier'
+    shipping_fee = 15000
+    total_subtotal = price + shipping_fee
+
+    today_str = datetime.now().strftime('%y%m%d')
+    rand_code = uuid.uuid4().hex[:4].upper()
+    order_code = f"DNY-{today_str}-{rand_code}"
+
+    with transaction.atomic():
+        locked_product = Product.objects.select_for_update().get(pk=product.pk)
+        if not locked_product.available or (locked_product.stock or 0) <= 0:
+            return JsonResponse({
+                'success': False,
+                'error': f"Maaf, produk '{locked_product.name}' sedang nonaktif atau stoknya habis."
+            }, status=400)
+
+        order = Order.objects.create(
+            order_code=order_code,
+            user=user,
+            customer_name=customer_name,
+            customer_phone=customer_phone,
+            delivery_method=delivery_method,
+            shipping_fee=shipping_fee,
+            customer_address=customer_address,
+            event_date=event_date,
+            notes=notes,
+            subtotal=total_subtotal,
+            status='pending',
+            payment_method='midtrans',
+        )
+
+        imgs = get_product_images(locked_product)
+        image = imgs[0] if imgs else ''
+
+        OrderItem.objects.create(
+            order=order,
+            product=locked_product,
+            product_name=locked_product.name,
+            price=price,
+            qty=1,
+            options=options,
+            image=image,
+        )
+
+        # Kurangi stok produk saat transaksi dibuat (otomatis nonaktif jika stok menjadi 0)
+        order.deduct_stock()
+
+    # Generate Midtrans Snap Token
+    snap_token = None
+    try:
+        from .midtrans_service import create_order_snap_token
+        res = create_order_snap_token(order, request=request)
+        snap_token = order.snap_token or (res.get('token') if isinstance(res, dict) else None)
+    except Exception as e:
+        logger.error(f"Error direct buy snap token: {e}")
+
+    return JsonResponse({
+        'success': True,
+        'order_code': order.order_code,
+        'snap_token': snap_token,
+        'subtotal': total_subtotal,
+        'redirect_url': f"/order/{order.order_code}/?auto_pay=1"
+    })
+
 
 
 def order_detail_view(request, order_code):
@@ -684,14 +1002,43 @@ def admin_dashboard(request):
 def track(request):
     order = None
     error = None
-    if request.method == 'POST' or request.GET.get('code'):
-        code = request.POST.get('order_code', '') or request.GET.get('code', '')
-        if code:
-            try:
-                order = Order.objects.prefetch_related('items').get(order_code=code.upper())
-            except Order.DoesNotExist:
-                error = f'Kode pesanan "{code}" tidak ditemukan.'
-    return render(request, 'order_tracking.html', {'order': order, 'error': error})
+    code = (request.POST.get('order_code') or request.GET.get('order_code') or request.GET.get('code') or '').strip().upper()
+    if code:
+        try:
+            order = Order.objects.prefetch_related('items').get(order_code=code)
+        except Order.DoesNotExist:
+            error = f'Kode pesanan "{code}" tidak ditemukan. Periksa kembali kodenya.'
+
+    if request.GET.get('json') == '1' or request.headers.get('x-requested-with') == 'XMLHttpRequest':
+        if order:
+            step_map = {'pending': 1, 'confirmed': 1, 'processing': 2, 'ready': 3, 'delivered': 3, 'completed': 4, 'cancelled': 0}
+            step = step_map.get(order.status, 1)
+            total_fmt = "Rp " + f"{int(float(order.subtotal)):,}".replace(",", ".")
+            return JsonResponse({
+                'success': True,
+                'order': {
+                    'code': order.order_code,
+                    'name': order.customer_name,
+                    'phone': order.customer_phone,
+                    'address': order.customer_address or '-',
+                    'date': order.created_at.strftime('%d %b %Y'),
+                    'total': order.subtotal,
+                    'total_fmt': total_fmt,
+                    'status': order.get_status_display(),
+                    'payment_status': 'Lunas' if order.status in ['confirmed', 'processing', 'ready', 'delivered', 'completed'] else 'Menunggu Pembayaran',
+                    'step': step,
+                    'items': [{
+                        'name': item.product_name,
+                        'qty': item.qty,
+                        'price': item.price,
+                        'subtotal': "Rp " + f"{int(float(item.price * item.qty)):,}".replace(",", ".")
+                    } for item in order.items.all()]
+                }
+            })
+        else:
+            return JsonResponse({'success': False, 'message': error or 'Kode pesanan tidak ditemukan'})
+
+    return render(request, 'order_tracking.html', {'order': order, 'error': error, 'searched_code': code})
 
 
 def serve_img(request, filename):

@@ -18,6 +18,7 @@ DEBUG = os.environ.get('DEBUG', 'True') == 'True'
 ALLOWED_HOSTS = [
     'localhost',
     '127.0.0.1',
+    'testserver',
     '.vercel.app',
     'daniyoustuffco.vercel.app',
     'daniyoustuffco-three.vercel.app',

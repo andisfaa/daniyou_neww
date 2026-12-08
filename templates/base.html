@@ -2,357 +2,628 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% block title %}{{ web_settings.site_name }} — {{ web_settings.tagline }}{% endblock %}</title>
-  <meta name="description" content="{% block meta_description %}{{ web_settings.meta_description }}{% endblock %}">
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="#f7f3e9"/>
+  <meta name="description" content="{% block meta_description %}{{ web_settings.meta_description|default:'DaniyouStuff — flower board, papan akrilik, dan gift service untuk setiap momen istimewa.' }}{% endblock %}"/>
+  <title>{% block title %}{{ web_settings.site_name|default:'DaniyouStuff' }} — {{ web_settings.tagline|default:'Flower Board & Gift Service' }}{% endblock %}</title>
 
-  <!-- Favicon Dinamis dengan Multi-Ukuran & Cache-Buster -->
-  <link rel="icon" type="image/x-icon" href="/favicon.ico?v={{ web_settings.updated_at|date:'U' }}">
-  <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico?v={{ web_settings.updated_at|date:'U' }}">
-  <link rel="icon" type="image/png" sizes="32x32" href="{{ web_settings.get_favicon_url }}?v={{ web_settings.updated_at|date:'U' }}">
-  <link rel="icon" type="image/png" sizes="128x128" href="{{ web_settings.get_favicon_url }}?v={{ web_settings.updated_at|date:'U' }}">
-  <link rel="apple-touch-icon" href="{{ web_settings.get_favicon_url }}?v={{ web_settings.updated_at|date:'U' }}">
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="{{ web_settings.get_favicon_url }}"/>
+  <link rel="shortcut icon" href="{{ web_settings.get_favicon_url }}"/>
 
-  <!-- Google Fonts -->
+  <!-- Typography & Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@300;400;500;600&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&family=DM+Sans:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
 
-  <!-- Global CSS -->
-  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <!-- Referensi Frontend Core CSS -->
+  <link rel="stylesheet" href="{% static 'css/theme_referensi.css' %}"/>
 
-  <!-- Tema Warna Dinamis dari Pengaturan Web -->
+  <!-- Inline Dynamic Overrides -->
   <style>
     :root {
-      {% if web_settings.primary_color %}--clr-brown: {{ web_settings.primary_color }};{% endif %}
-      {% if web_settings.primary_hover %}--clr-brown-dark: {{ web_settings.primary_hover }};{% endif %}
-      {% if web_settings.accent_color %}--clr-cream: {{ web_settings.accent_color }};{% endif %}
+      {% if web_settings.primary_color %}--brown: {{ web_settings.primary_color }};{% endif %}
+      {% if web_settings.accent_color %}--cream: {{ web_settings.accent_color }};{% endif %}
     }
+    /* Additional modal and drawer styles */
+    .cart-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .cart-item__img {
+      width: 62px;
+      height: 62px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+      background: var(--cream);
+    }
+    .cart-item__info { flex: 1; min-width: 0; }
+    .cart-item__title { font: 500 13px var(--serif); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cart-item__opt { font-size: 10px; color: var(--muted); margin: 2px 0 4px; line-height: 1.3; }
+    .cart-item__price { font-size: 12px; font-weight: 600; color: var(--brown); }
+    .cart-item__qty-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+    .cart-qty-btn {
+      width: 24px; height: 24px; border: 1px solid var(--line); background: var(--paper);
+      color: var(--ink); border-radius: 50%; display: grid; place-items: center; font-size: 13px; line-height: 1;
+    }
+    .cart-qty-btn:hover { background: var(--ink); color: #fff; }
+    .cart-qty-val { font-size: 11px; font-weight: 500; min-width: 14px; text-align: center; }
+    .cart-item__remove { margin-left: auto; border: 0; background: transparent; color: #a18165; font-size: 10px; text-decoration: underline; }
+    .cart-item__remove:hover { color: #d9534f; }
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(30px);
+      background: var(--ink); color: #fff; padding: 12px 24px; border-radius: 999px;
+      font-size: 11px; letter-spacing: .08em; z-index: 9999; opacity: 0; pointer-events: none;
+      transition: all .28s cubic-bezier(.16,1,.3,1); box-shadow: 0 10px 30px rgba(0,0,0,.2);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
+    .drawer.show { transform: translateX(0); }
+    .drawer-wrap.show .drawer-backdrop { opacity: 1; pointer-events: auto; }
+    .drawer-wrap.show .drawer { transform: translateX(0); }
+    .overlay.show { opacity: 1; pointer-events: auto; }
+    .dashboard-overlay.show { display: block; opacity: 1; pointer-events: auto; }
+    /* Visual badges */
+    .status.green { background: #e8f3ea; color: #2e7d32; }
+    .status.blue { background: #e8f0fe; color: #1967d2; }
   </style>
 
   {% block head %}{% endblock %}
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}" data-authenticated="{% if user.is_authenticated %}true{% else %}false{% endif %}" data-is-staff="{% if user.is_staff %}true{% else %}false{% endif %}">
 
-{% if web_settings.announcement_active and web_settings.announcement_text %}
-<!-- Announcement Top Bar -->
-<div class="top-announcement" style="background:var(--clr-brown, #715330);color:#ffffff;text-align:center;padding:9px 18px;font-size:0.86rem;font-weight:500;display:flex;align-items:center;justify-content:center;gap:12px;z-index:9999;position:relative;border-bottom:1px solid rgba(255,255,255,0.15);">
-  <span>{{ web_settings.announcement_text }}</span>
-  {% if web_settings.announcement_link %}
-  <a href="{{ web_settings.announcement_link }}" style="color:#ffe082;text-decoration:underline;font-weight:600;margin-left:4px;">Lihat Selengkapnya &rarr;</a>
-  {% endif %}
-</div>
-{% endif %}
-
-<!-- ═══════════════════════════════════════════
-     NAVBAR
-═══════════════════════════════════════════ -->
-<nav class="navbar" id="navbar">
-  <div class="navbar__inner">
-    <!-- Brand -->
-    <a href="{% url 'home' %}" class="navbar__brand">
-      <img src="{{ web_settings.get_logo_url }}" alt="{{ web_settings.site_name }} Logo" class="navbar__logo">
-      <span class="navbar__brand-name">{{ web_settings.site_name }}</span>
-    </a>
-
-    <!-- Desktop Links -->
-    <nav class="navbar__links">
-      <a href="{% url 'home' %}" class="navbar__link {% if request.resolver_match.url_name == 'home' %}navbar__link--active{% endif %}">Beranda</a>
-      <a href="{% url 'catalog' %}" class="navbar__link {% if request.resolver_match.url_name == 'catalog' %}navbar__link--active{% endif %}">Katalog</a>
-      <a href="{% url 'about' %}" class="navbar__link {% if request.resolver_match.url_name == 'about' %}navbar__link--active{% endif %}">About</a>
-      <a href="{% url 'article_list' %}" class="navbar__link {% if request.resolver_match.url_name == 'article_list' or request.resolver_match.url_name == 'article_detail' %}navbar__link--active{% endif %}">Artikel</a>
-      <a href="{% url 'track' %}" class="navbar__link {% if request.resolver_match.url_name == 'track' %}navbar__link--active{% endif %}">Lacak Pesanan</a>
-    </nav>
-
-    <!-- Actions -->
-    <div class="navbar__actions">
-      <!-- Search toggle -->
-      <button class="navbar__search-toggle" id="searchToggle" aria-label="Search">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-      </button>
-
-      <!-- Cart -->
-      <a href="{% url 'cart' %}" class="navbar__cart-btn" aria-label="Keranjang">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-        {% if cart_count > 0 %}
-        <span class="navbar__cart-badge" id="cartBadge">{{ cart_count }}</span>
-        {% else %}
-        <span class="navbar__cart-badge" id="cartBadge" style="display:none">0</span>
-        {% endif %}
-      </a>
-
-      <!-- Auth -->
-      {% if user.is_authenticated %}
-      <div class="navbar__user-menu">
-        <button class="navbar__user-btn" id="userMenuBtn">
-          <div class="navbar__avatar">{{ user|user_initial }}</div>
-          <span class="navbar__user-name">{{ user|user_display_name }}</span>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
-        </button>
-        <div class="navbar__dropdown" id="userDropdown">
-          <a href="{% url 'akun' %}" class="navbar__dropdown-item">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-            Profil Saya
-          </a>
-          {% if user.is_staff %}
-          <a href="{% url 'admin_dashboard' %}" class="navbar__dropdown-item">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-            Dashboard Admin
-          </a>
-          {% endif %}
-          <a href="{% url 'cart' %}" class="navbar__dropdown-item">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/></svg>
-            Keranjang
-          </a>
-          <div class="navbar__dropdown-divider"></div>
-          <a href="{% url 'logout' %}" class="navbar__dropdown-item" style="color:#E53935">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-            Keluar
-          </a>
-        </div>
-      </div>
-      {% else %}
-      <a href="{% url 'login' %}" class="navbar__btn-login">Masuk</a>
-      <a href="https://wa.me/6281356942724" target="_blank" rel="noopener" class="navbar__btn-cta">Sewa Sekarang</a>
-      {% endif %}
-
-      <!-- Hamburger -->
-      <button class="navbar__hamburger" id="hamburger" aria-label="Menu">
-        <span></span><span></span><span></span>
-      </button>
-    </div>
+  <!-- Announcement Bar -->
+  <div class="announcement">
+    Made with love, for moments that matter <span>✦ Custom flower board & gift service</span>
   </div>
 
-  <!-- Search Bar Dropdown -->
-  <div class="navbar__search-bar" id="searchBar">
-    <div class="navbar__search-input-wrap">
-      <svg class="navbar__search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-      <input type="text" class="navbar__search-input" id="navSearchInput" placeholder="Cari papan akrilik...">
-      <button class="navbar__search-close" id="searchClose">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-      </button>
-    </div>
-  </div>
-</nav>
-
-<!-- Mobile Menu -->
-<div class="mobile-menu" id="mobileMenu">
-  <a href="{% url 'home' %}" class="mobile-menu__link">Beranda</a>
-  <a href="{% url 'catalog' %}" class="mobile-menu__link">Katalog</a>
-  <a href="{% url 'about' %}" class="mobile-menu__link">About</a>
-  <a href="{% url 'article_list' %}" class="mobile-menu__link">Artikel</a>
-  <a href="{% url 'track' %}" class="mobile-menu__link">Lacak Pesanan</a>
-  <div class="mobile-menu__actions">
-    {% if user.is_authenticated %}
-    <a href="{% url 'akun' %}" class="btn btn-outline">Akun Saya</a>
-    {% if user.is_staff %}
-    <a href="{% url 'admin_dashboard' %}" class="btn btn-outline">Admin</a>
-    {% endif %}
-    <a href="{% url 'logout' %}" class="btn btn-primary">Keluar</a>
-    {% else %}
-    <a href="{% url 'login' %}" class="btn btn-outline">Masuk</a>
-    <a href="https://wa.me/6281356942724" target="_blank" class="btn btn-primary">Sewa Sekarang</a>
-    {% endif %}
-  </div>
-</div>
-<!-- ═══════════════════════════════════════════
-     MAIN CONTENT
-═══════════════════════════════════════════ -->
-<main id="main-content" class="page-enter">
-  {% block content %}{% endblock %}
-</main>
-
-<!-- ═══════════════════════════════════════════
-     FOOTER
-═══════════════════════════════════════════ -->
-<footer class="footer">
-  <!-- CTA Banner -->
-  <div class="footer__cta">
-    <h2 class="footer__cta-title">Siap Abadikan Momenmu?</h2>
-    <p class="footer__cta-desc">Hubungi kami sekarang dan wujudkan papan akrilik impianmu untuk momen tak terlupakan.</p>
-    <div class="footer__cta-actions">
-      <a href="https://wa.me/{{ web_settings.whatsapp_number_clean }}?text={{ web_settings.whatsapp_default_message|urlencode }}" target="_blank" rel="noopener" class="btn btn-whatsapp">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
-        Chat WhatsApp
-      </a>
-      <a href="{% url 'catalog' %}" class="btn btn-cream">Lihat Katalog</a>
-    </div>
-  </div>
-
-  <!-- Footer Main -->
-  <div class="footer__main">
-    <div class="footer__grid">
+  <!-- Sticky Site Header -->
+  <header class="site-header">
+    <div class="nav-wrap">
       <!-- Brand -->
-      <div class="footer__brand">
-        <img src="{{ web_settings.get_footer_logo_url }}" alt="{{ web_settings.site_name }} Logo">
-        <div class="footer__brand-name">{{ web_settings.site_name }}</div>
-        <p class="footer__brand-desc">{{ web_settings.footer_description }}</p>
-        <div class="footer__social">
-          <a href="{{ web_settings.instagram_url }}" target="_blank" rel="noopener" class="footer__social-link" aria-label="Instagram">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 1 0 0 12.324 6.162 6.162 0 0 0 0-12.324zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.406-11.845a1.44 1.44 0 1 0 0 2.881 1.44 1.44 0 0 0 0-2.881z"/></svg>
+      <a href="{% url 'home' %}" class="brand">
+        <img src="{{ web_settings.get_logo_url }}" alt="{{ web_settings.site_name|default:'daniyoustuff' }}" onerror="this.src='/static/img/LOGO%20DANIYOUSTUFF.CO.png'">
+        <span class="brand-word">
+          <strong>{{ web_settings.site_name|default:'daniyoustuff' }}</strong>
+          <small>{{ web_settings.tagline|default:'flower board & gift service' }}</small>
+        </span>
+      </a>
+
+      <!-- Desktop Nav Links -->
+      <nav aria-label="Navigasi utama" class="nav-links">
+        <a href="{% url 'home' %}" class="{% if request.resolver_match.url_name == 'home' %}active{% endif %}">Home</a>
+        <a href="{% url 'about' %}" class="{% if request.resolver_match.url_name == 'about' %}active{% endif %}">About</a>
+        <a href="{% url 'catalog' %}" class="{% if request.resolver_match.url_name == 'catalog' or request.resolver_match.url_name == 'product_detail' %}active{% endif %}">Shop</a>
+        <a href="{% url 'article_list' %}" class="{% if request.resolver_match.url_name == 'article_list' or request.resolver_match.url_name == 'article_detail' %}active{% endif %}">Artikel</a>
+        <a href="{% url 'track' %}" class="{% if request.resolver_match.url_name == 'track' %}active{% endif %}">Lacak Pesanan</a>
+        <a href="{% url 'about' %}#contact">Contact</a>
+      </nav>
+
+      <!-- Nav Actions -->
+      <div class="nav-actions">
+        <!-- Search -->
+        <a href="{% url 'catalog' %}" aria-label="Cari produk" class="icon-btn" id="searchToggle">
+          <svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
+        </a>
+
+        <!-- Account / Profile -->
+        {% if user.is_authenticated and user.is_staff %}
+          <a href="{% url 'admin_dashboard' %}" aria-label="Admin Studio" class="icon-btn" id="accountBtn" title="Buka Admin Studio ({{ user.username }})">
+            <span style="font-size:11px;font-weight:600;font-family:var(--serif);color:var(--brown)">{{ user.first_name|default:user.username|slice:":1"|upper }}</span>
           </a>
-          <a href="https://wa.me/{{ web_settings.whatsapp_number_clean }}?text={{ web_settings.whatsapp_default_message|urlencode }}" target="_blank" rel="noopener" class="footer__social-link" aria-label="WhatsApp">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
-          </a>
-        </div>
-      </div>
+        {% elif user.is_authenticated %}
+          <button aria-label="Akun" class="icon-btn" id="accountBtn" title="{{ user.get_full_name|default:user.username }}">
+            <span style="font-size:11px;font-weight:600;font-family:var(--serif);color:var(--brown)">{{ user.first_name|default:user.username|slice:":1"|upper }}</span>
+          </button>
+        {% else %}
+          <button aria-label="Akun" class="icon-btn" id="accountBtn" title="Masuk / Daftar">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.8 21c.5-4 3.1-6 7.2-6s6.7 2 7.2 6"></path></svg>
+          </button>
+        {% endif %}
 
-      <!-- Menu -->
-      <div>
-        <div class="footer__col-title">Menu</div>
-        <a href="{% url 'home' %}" class="footer__link">Beranda</a>
-        <a href="{% url 'catalog' %}" class="footer__link">Katalog</a>
-        <a href="{% url 'about' %}" class="footer__link">About / Gallery</a>
-        <a href="{% url 'track' %}" class="footer__link">Lacak Pesanan</a>
-        <a href="{% url 'login' %}" class="footer__link">Masuk / Daftar</a>
-      </div>
+        <!-- Cart Drawer Toggle -->
+        <button aria-label="Keranjang" class="icon-btn" id="cartToggle">
+          <svg viewBox="0 0 24 24"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.5L22 8H6"></path><circle cx="10" cy="21" r="1"></circle><circle cx="18" cy="21" r="1"></circle></svg>
+          <span class="cart-count" id="cartCount">{{ cart_count|default:0 }}</span>
+        </button>
 
-      <!-- Kategori -->
-      <div>
-        <div class="footer__col-title">Kategori</div>
-        <a href="{% url 'catalog' %}?category=Papan Bulat" class="footer__link">Papan Bulat</a>
-        <a href="{% url 'catalog' %}?category=Papan Kubah" class="footer__link">Papan Kubah</a>
-        <a href="{% url 'catalog' %}?category=Flowerbox" class="footer__link">Flowerbox</a>
-        <a href="{% url 'catalog' %}?category=Papan Besar" class="footer__link">Papan Besar</a>
-      </div>
-
-      <!-- Kontak -->
-      <div>
-        <div class="footer__col-title">Kontak</div>
-        <div class="footer__contact-item">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          <span>{{ web_settings.address }}</span>
-        </div>
-        <div class="footer__contact-item">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.6 1.19h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.79a16 16 0 0 0 6.29 6.29l.96-.96a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-          <a href="https://wa.me/{{ web_settings.whatsapp_number_clean }}?text={{ web_settings.whatsapp_default_message|urlencode }}" target="_blank" style="color:inherit">{{ web_settings.whatsapp_number }}</a>
-        </div>
-        <div class="footer__contact-item">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-          <span>{{ web_settings.email_contact }}</span>
-        </div>
+        <!-- Mobile Menu Toggle -->
+        <button aria-label="Buka menu" class="icon-btn menu-toggle" id="menuToggle">
+          <svg viewBox="0 0 24 24"><path d="M3 7h18M3 12h18M3 17h18"></path></svg>
+        </button>
       </div>
     </div>
 
-    <!-- Bottom Bar -->
-    <div class="footer__bottom">
-      <p class="footer__copyright">© {% now "Y" %} {{ web_settings.site_name }}. All rights reserved.</p>
-      <div class="footer__bottom-links">
-        <a href="#" class="footer__bottom-link">Kebijakan Privasi</a>
-        <a href="#" class="footer__bottom-link">Syarat & Ketentuan</a>
+    <!-- Mobile Nav Menu -->
+    <nav class="mobile-nav" id="mobileNav">
+      <a href="{% url 'home' %}">Home</a>
+      <a href="{% url 'about' %}">About</a>
+      <a href="{% url 'catalog' %}">Shop</a>
+      <a href="{% url 'article_list' %}">Artikel</a>
+      <a href="{% url 'track' %}">Lacak Pesanan</a>
+      <a href="{% url 'about' %}#contact">Contact</a>
+      {% if user.is_authenticated %}
+        <a href="{% url 'akun' %}">Akun Saya ({{ user.username }})</a>
+        {% if user.is_staff %}<a href="{% url 'admin_dashboard' %}">Admin dashboard ↗</a>{% endif %}
+        <a href="{% url 'logout' %}" style="color:#d9534f">Keluar</a>
+      {% else %}
+        <a href="{% url 'login' %}">Masuk / Daftar</a>
+      {% endif %}
+    </nav>
+  </header>
+
+  <!-- Main Content Block -->
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Site Footer -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-about">
+        <div class="footer-brand">
+          <img alt="{{ web_settings.site_name|default:'DaniyouStuff' }}" src="{{ web_settings.get_footer_logo_url }}" onerror="this.src='/static/img/LOGO%20DANIYOUSTUFF.CO.png'"/>
+          <strong>{{ web_settings.site_name|default:'daniyoustuff' }}</strong>
+        </div>
+        <p>{{ web_settings.footer_description|default:'Flower board, papan akrilik, dan gift service untuk membuat setiap momen terasa lebih istimewa.' }}</p>
+        <span style="font:italic 15px var(--serif);color:#c9aa8c">{{ web_settings.extra_settings.footerSignature|default:'A little gift, a lasting feeling. ♡' }}</span>
+      </div>
+
+      <div class="footer-col">
+        <strong>{{ web_settings.extra_settings.footerCol1Title|default:'Explore' }}</strong>
+        <a href="{% url 'home' %}">{{ web_settings.extra_settings.footerExploreHome|default:'Home' }}</a>
+        <a href="{% url 'about' %}">{{ web_settings.extra_settings.footerExploreAbout|default:'About us' }}</a>
+        <a href="{% url 'catalog' %}">{{ web_settings.extra_settings.footerExploreShop|default:'Shop collection' }}</a>
+        <a href="{% url 'article_list' %}">{{ web_settings.extra_settings.footerExploreJournal|default:'Journal' }}</a>
+      </div>
+
+      <div class="footer-col">
+        <strong>{{ web_settings.extra_settings.footerCol2Title|default:'Help' }}</strong>
+        <a href="{% url 'track' %}">{{ web_settings.extra_settings.footerHelpTrack|default:'Lacak pesanan' }}</a>
+        <a href="{% url 'catalog' %}#custom">{{ web_settings.extra_settings.footerHelpCustom|default:'Custom order' }}</a>
+        <a href="{% url 'about' %}#contact">{{ web_settings.extra_settings.footerHelpContact|default:'Contact' }}</a>
+        <a href="{% url 'about' %}">{{ web_settings.extra_settings.footerHelpFaq|default:'FAQ' }}</a>
+      </div>
+
+      <div class="footer-col">
+        <strong>{{ web_settings.extra_settings.footerCol3Title|default:'Stay connected' }}</strong>
+        <p>{{ web_settings.extra_settings.footerConnectText|default:'Ikuti cerita dan karya terbaru kami.' }}</p>
+        <a href="{% if web_settings.instagram_url %}{{ web_settings.instagram_url }}{% else %}https://instagram.com/{{ web_settings.instagram_username|default:'daniyoustuff'|cut:'@' }}{% endif %}" target="_blank" rel="noopener">Instagram · @{{ web_settings.instagram_username|default:'daniyoustuff'|cut:'@' }}</a>
+        <a href="mailto:{{ web_settings.email_contact|default:'hello@daniyoustuff.co' }}">{{ web_settings.email_contact|default:'hello@daniyoustuff.co' }}</a>
+        {% if web_settings.extra_settings.footerShowWhatsapp %}
+          <a href="{{ web_settings.extra_settings.whatsapp_link|default:'https://wa.me/' }}{% if not web_settings.extra_settings.whatsapp_link %}{{ web_settings.whatsapp_number_clean }}{% endif %}" target="_blank" rel="noopener">WhatsApp · {{ web_settings.whatsapp_number }}</a>
+        {% endif %}
+        {% if user.is_authenticated %}
+          <a href="{% url 'akun' %}">My account ({{ user.username }}) ↗</a>
+        {% else %}
+          <a href="{% url 'login' %}">Sign in / Register ↗</a>
+        {% endif %}
+        {% if user.is_staff %}
+          <a href="{% url 'admin_dashboard' %}" class="dash-action" id="adminAccess" style="color:#c9aa8c;margin-top:12px;display:inline-block;text-decoration:none;">Admin dashboard ↗</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span>© {% now "Y" %} {{ web_settings.site_name|default:'DaniyouStuff' }}. {{ web_settings.extra_settings.footerCopyright|default:'Made with love.' }}</span>
+      <span>{{ web_settings.extra_settings.footerBottomTagline|default:'Flower board & gift service' }} · {{ web_settings.address|default:'Makassar, Indonesia' }}</span>
+    </div>
+  </footer>
+
+  <!-- ═══════════════════════════════════════════
+       GLOBAL MODALS & DRAWERS
+  ═══════════════════════════════════════════ -->
+
+  <!-- Product Customization Modal -->
+  <div class="overlay" id="productModal">
+    <div class="modal modal-wide">
+      <button class="modal-close" data-close="productModal">×</button>
+      <div class="eyebrow">Make it personal</div>
+      <h2 id="modalProductTitle">Customize your board.</h2>
+      <p class="modal-intro">Pilih model dan tulis detail ucapan. Kami akan menyiapkan desain sesuai pilihanmu.</p>
+      <div class="modal-grid">
+        <div class="modal-preview" id="modalPreview"></div>
+        <div class="modal-fields">
+          <div class="field">
+            <label>Model papan</label>
+            <select id="customModel">
+              <option value="Arch">Arch / lengkung</option>
+              <option value="Rectangle">Rectangle / persegi</option>
+              <option value="Round">Round / bulat</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Warna / tema</label>
+            <select id="customColor">
+              <option>Ivory &amp; brown</option>
+              <option>Blush pink</option>
+              <option>Sage green</option>
+              <option>Custom sesuai request</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Nama / penerima</label>
+            <input id="customRecipient" placeholder="Contoh: Happy Graduation, Naya!"/>
+          </div>
+          <div class="field">
+            <label>Pesan pada papan</label>
+            <textarea id="customMessage" placeholder="Tulis ucapan yang ingin dicetak..." rows="3"></textarea>
+          </div>
+          <div class="field">
+            <label>Catatan tambahan (opsional)</label>
+            <input id="customNote" placeholder="Ukuran, tanggal acara, dll."/>
+          </div>
+          <div class="modal-actions">
+            <div>
+              <small style="display:block;color:#9a8976;font-size:9px">Harga</small>
+              <strong class="modal-price" id="modalPrice">Rp0</strong>
+            </div>
+            <button class="btn" id="addCustomized">Add to cart +</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
-</footer>
 
-<!-- ═══════════════════════════════════════════
-     TOAST CONTAINER
-═══════════════════════════════════════════ -->
-<div class="toast-container" id="toastContainer"></div>
+  <!-- Cart Drawer -->
+  <div class="drawer-wrap" id="cartDrawer">
+    <div class="drawer-backdrop" id="cartBackdrop"></div>
+    <aside class="drawer">
+      <div class="drawer-head">
+        <h2>Your bag <span id="cartItemLabel" style="font:12px var(--sans);color:#9b8975">({{ cart_count|default:0 }})</span></h2>
+        <button id="closeCart">×</button>
+      </div>
+      <div class="cart-items" id="cartItems"></div>
+      <div class="cart-foot">
+        <div class="subtotal">
+          <span>Subtotal</span>
+          <strong id="cartSubtotal">{{ format_price|default:cart_total }}</strong>
+        </div>
+        <a href="{% url 'checkout' %}" class="btn" id="checkoutBtn" style="width:100%;text-align:center;">Continue to checkout →</a>
+        <p style="font-size:9px;color:#9b8a77;text-align:center;margin:10px 0 0">Biaya pengiriman dan estimasi dikonfirmasi otomatis saat pemesanan.</p>
+      </div>
+    </aside>
+  </div>
 
-<!-- ═══════════════════════════════════════════
-     GLOBAL JAVASCRIPT
-═══════════════════════════════════════════ -->
-<script>
-// ── Navbar scroll effect ──
-const navbar = document.getElementById('navbar');
-window.addEventListener('scroll', () => {
-  navbar.classList.toggle('navbar--scrolled', window.scrollY > 20);
-}, { passive: true });
+  <!-- Account Modal (Login / Register) -->
+  <div class="overlay" id="accountModal">
+    <div class="modal" style="max-width:440px">
+      <button class="modal-close" data-close="accountModal">×</button>
+      <div class="eyebrow">Welcome to DaniyouStuff</div>
+      <h2 id="accountTitle">Your personal space.</h2>
+      <p class="modal-intro">Masuk untuk melihat profil dan riwayat pesananmu.</p>
+      <div class="login-tabs">
+        <button class="active" data-logintab="login">Sign in</button>
+        <button data-logintab="register">Create account</button>
+      </div>
+      <form class="login-form" id="accountForm">
+        {% csrf_token %}
+        <div class="field" id="accountNameField" style="display:none">
+          <label>Nama Lengkap</label>
+          <input id="accountName" placeholder="Nama lengkap kamu"/>
+        </div>
+        <div class="field" id="accountPhoneField" style="display:none">
+          <label>Nomor WhatsApp</label>
+          <input id="accountPhone" placeholder="08xxxxxxxxxx"/>
+        </div>
+        <div class="field">
+          <label>Email atau Username</label>
+          <input id="accountEmail" placeholder="nama@email.com / username" required=""/>
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input id="accountPassword" placeholder="••••••••" required="" type="password"/>
+        </div>
+        <button class="btn" id="accountSubmit" type="submit">Sign in →</button>
+      </form>
+    </div>
+  </div>
 
-// ── Hamburger / Mobile Menu ──
-const hamburger = document.getElementById('hamburger');
-const mobileMenu = document.getElementById('mobileMenu');
-hamburger.addEventListener('click', () => {
-  hamburger.classList.toggle('active');
-  mobileMenu.classList.toggle('active');
-  document.body.style.overflow = mobileMenu.classList.contains('active') ? 'hidden' : '';
-});
-mobileMenu.querySelectorAll('.mobile-menu__link').forEach(link => {
-  link.addEventListener('click', () => {
-    hamburger.classList.remove('active');
-    mobileMenu.classList.remove('active');
-    document.body.style.overflow = '';
-  });
-});
+  <!-- User Dashboard Overlay (Authentic Referensi Frontend) -->
+  {% if user.is_authenticated %}
+  <div class="dashboard-overlay" id="userDashboard">
+    <div class="dash-top">
+      <div class="dash-brand">
+        <img alt="DaniyouStuff" src="{{ web_settings.get_logo_url }}" onerror="this.src='/static/img/LOGO%20DANIYOUSTUFF.CO.png'"/>
+        <strong>daniyoustuff <span style="font:9px var(--sans);color:#988673;letter-spacing:.12em">/ MY ACCOUNT</span></strong>
+      </div>
+      <div class="dash-top-right">
+        {% if user.is_staff %}
+          <a href="{% url 'admin_dashboard' %}" class="dash-action" style="color:#d5b895;margin-right:15px;font-weight:600;font-size:12px;text-decoration:none;">Admin Studio ↗</a>
+        {% endif %}
+        <span id="overlayUserDashName">Hello, {{ user.first_name|default:user.username }}</span>
+        <button type="button" class="dash-close" data-dashboard-close="userDashboard">Back to website ↗</button>
+      </div>
+    </div>
+    <div class="dash-layout">
+      <aside class="dash-sidebar">
+        <div class="eyebrow">Personal space</div>
+        <div class="dash-side-title">My account</div>
+        <nav class="dash-nav" id="overlayUserDashNav">
+          <button type="button" class="dash-nav-btn active" data-overlaypage="overview"><span>⌂</span> Overview</button>
+          <button type="button" class="dash-nav-btn" data-overlaypage="profile"><span>◎</span> Profile</button>
+          <button type="button" class="dash-nav-btn" data-overlaypage="orders"><span>▤</span> My orders</button>
+          {% if user.is_staff %}
+            <div style="border-top:1px solid rgba(255,255,255,.15);margin:12px 0 8px;padding-top:12px;">
+              <a href="{% url 'admin_dashboard' %}" class="dash-nav-btn" style="background:#5c4736;color:#ffffff;display:flex;align-items:center;gap:11px;padding:12px 13px;border-radius:4px;text-decoration:none;font-weight:600;">
+                <span style="font-size:15px;width:17px;">▦</span> Admin Studio ↗
+              </a>
+            </div>
+          {% endif %}
+        </nav>
+      </aside>
+      <main class="dash-main" id="overlayUserDashContent">
+        <!-- Overlay Tab 1: Overview -->
+        <div class="overlay-tab-pane active" id="overlayUserPane-overview">
+          <div class="dash-heading">
+            <div>
+              <div class="eyebrow">Your personal space</div>
+              <h1>Welcome back, {{ user.first_name|default:user.username }}.</h1>
+              <p>Semua cerita dan pesanan sewa papan akrilikmu tersimpan di sini.</p>
+            </div>
+          </div>
+          <div class="dash-stats">
+            <div class="stat-card">
+              <small>Total pesanan</small>
+              <strong>{{ user_orders|length }}</strong>
+              <em>Order history</em>
+            </div>
+            <div class="stat-card">
+              <small>Status Akun</small>
+              <strong style="font-size:20px;color:var(--brown);">{% if user.is_staff %}Admin Member{% else %}Customer{% endif %}</strong>
+              <em>{{ user.email }}</em>
+              {% if user.is_staff %}
+                <div style="margin-top:10px;">
+                  <a href="{% url 'admin_dashboard' %}" class="btn btn-small" style="background:#5c4736;color:#ffffff;padding:7px 14px;border-radius:4px;text-decoration:none;font-size:11px;font-weight:600;display:inline-block;">BUKA ADMIN STUDIO ↗</a>
+                </div>
+              {% endif %}
+            </div>
+            <div class="stat-card">
+              <small>Koleksi Papan</small>
+              <strong style="font-size:20px;">Akrilik</strong>
+              <em><a href="{% url 'catalog' %}" style="text-decoration:underline;color:var(--brown);">Lihat katalog →</a></em>
+            </div>
+            <div class="stat-card">
+              <small>Member since</small>
+              <strong>{{ user.date_joined|date:"Y"|default:"2026" }}</strong>
+              <em>Daniyou friend</em>
+            </div>
+          </div>
+          <div class="dash-panel">
+            <div class="dash-panel-head">
+              <h3>Recent orders</h3>
+              <button type="button" class="dash-action" onclick="window.switchOverlayUserTab('orders')">View all →</button>
+            </div>
+            {% if user_orders %}
+              <div class="dash-table-wrap">
+                <table class="dash-table">
+                  <thead>
+                    <tr>
+                      <th>Order ID</th>
+                      <th>Customer</th>
+                      <th>Tanggal</th>
+                      <th>Total</th>
+                      <th>Status</th>
+                      <th>Tindakan</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for o in user_orders|slice:":5" %}
+                      <tr>
+                        <td><strong>{{ o.order_code }}</strong></td>
+                        <td>{{ o.customer_name|default:user.username }}</td>
+                        <td>{{ o.created_at|date:"d M Y" }}</td>
+                        <td><strong>Rp{{ o.subtotal|intcomma_id }}</strong></td>
+                        <td>
+                          <span class="status {% if o.status == 'completed' %}green{% elif o.status == 'delivered' or o.status == 'ready' %}blue{% elif o.status == 'cancelled' %}rose{% endif %}">
+                            {{ o.get_status_display }}
+                          </span>
+                        </td>
+                        <td><a href="{% url 'order_detail' o.order_code %}" class="dash-action">Lihat Detail →</a></td>
+                      </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            {% else %}
+              <p style="padding:28px 0;color:var(--muted);text-align:center;">Belum ada riwayat pesanan.</p>
+            {% endif %}
+          </div>
+        </div>
 
-// ── Search toggle ──
-const searchToggle = document.getElementById('searchToggle');
-const searchBar = document.getElementById('searchBar');
-const searchClose = document.getElementById('searchClose');
-const navSearchInput = document.getElementById('navSearchInput');
-searchToggle.addEventListener('click', () => {
-  searchBar.classList.toggle('active');
-  if (searchBar.classList.contains('active')) navSearchInput.focus();
-});
-searchClose.addEventListener('click', () => searchBar.classList.remove('active'));
-navSearchInput.addEventListener('keydown', e => {
-  if (e.key === 'Enter') {
-    const q = navSearchInput.value.trim();
-    if (q) window.location.href = `/catalog?search=${encodeURIComponent(q)}`;
-  }
-  if (e.key === 'Escape') searchBar.classList.remove('active');
-});
+        <!-- Overlay Tab 2: Profile -->
+        <div class="overlay-tab-pane" id="overlayUserPane-profile" style="display:none;">
+          <div class="dash-heading">
+            <div>
+              <div class="eyebrow">Personal details</div>
+              <h1>My profile.</h1>
+              <p>Kelola informasi akun dan alamat pengirimanmu.</p>
+            </div>
+          </div>
+          <div class="dash-panel">
+            <form id="overlayProfileForm" method="POST" action="{% url 'profile_update' %}" class="dash-form">
+              {% csrf_token %}
+              <div class="field" style="display:flex;flex-direction:column;gap:6px;">
+                <label style="font-size:9.5px;text-transform:uppercase;letter-spacing:.12em;color:#8f7e6c;font-weight:600;">Nama Lengkap</label>
+                <input type="text" name="nama" value="{{ user.first_name }}" placeholder="Nama lengkap" required style="padding:11px 13px;border:1px solid var(--line);border-radius:2px;font-size:12px;background:#fff;">
+              </div>
+              <div class="field" style="display:flex;flex-direction:column;gap:6px;">
+                <label style="font-size:9.5px;text-transform:uppercase;letter-spacing:.12em;color:#8f7e6c;font-weight:600;">Email Akun</label>
+                <input type="email" value="{{ user.email }}" disabled style="padding:11px 13px;border:1px solid var(--line);border-radius:2px;font-size:12px;background:#f3eee5;color:#888;cursor:not-allowed;">
+              </div>
+              <div class="field" style="display:flex;flex-direction:column;gap:6px;">
+                <label style="font-size:9.5px;text-transform:uppercase;letter-spacing:.12em;color:#8f7e6c;font-weight:600;">Nomor WhatsApp</label>
+                <input type="tel" name="telepon" value="{{ user.profile.phone_number|default:'' }}" placeholder="Contoh: 081234567890" style="padding:11px 13px;border:1px solid var(--line);border-radius:2px;font-size:12px;background:#fff;">
+              </div>
+              <div class="field" style="display:flex;flex-direction:column;gap:6px;grid-column:1/-1;">
+                <label style="font-size:9.5px;text-transform:uppercase;letter-spacing:.12em;color:#8f7e6c;font-weight:600;">Alamat Pengiriman Utama</label>
+                <textarea name="alamat" rows="3" placeholder="Alamat lengkap antar-jemput papan akrilik..." style="padding:11px 13px;border:1px solid var(--line);border-radius:2px;font-size:12px;background:#fff;resize:vertical;">{{ user.profile.address|default:'' }}</textarea>
+              </div>
+              <div style="grid-column:1/-1;margin-top:12px;display:flex;align-items:center;gap:15px;">
+                <button type="submit" class="btn btn-small" id="btnSaveOverlayProfile">Simpan perubahan →</button>
+                <span id="overlayProfileSaveMsg" style="font-size:11px;color:#2e7d32;display:none;font-weight:600;">✓ Profil berhasil disimpan!</span>
+              </div>
+            </form>
+          </div>
 
-// ── User dropdown ──
-const userMenuBtn = document.getElementById('userMenuBtn');
-const userDropdown = document.getElementById('userDropdown');
-if (userMenuBtn) {
-  userMenuBtn.addEventListener('click', e => {
-    e.stopPropagation();
-    userDropdown.classList.toggle('active');
-  });
-  document.addEventListener('click', () => userDropdown.classList.remove('active'));
-}
+          <div style="margin-top:16px;">
+            <a href="{% url 'logout' %}" class="btn btn-outline btn-small" style="text-decoration:none;display:inline-block;">Sign out</a>
+          </div>
+        </div>
 
-// ── Toast notification system ──
-function showToast(message, type = 'success', duration = 3500) {
-  const container = document.getElementById('toastContainer');
-  const icons = { success: '✅', error: '❌', warning: '⚠️', info: 'ℹ️' };
-  const toast = document.createElement('div');
-  toast.className = `toast toast--${type}`;
-  toast.innerHTML = `
-    <span class="toast__icon">${icons[type] || 'ℹ️'}</span>
-    <span class="toast__message">${message}</span>
-    <button class="toast__close" onclick="this.parentElement.remove()">✕</button>
-  `;
-  container.appendChild(toast);
-  setTimeout(() => {
-    toast.classList.add('toast--removing');
-    setTimeout(() => toast.remove(), 350);
-  }, duration);
-}
-window.showToast = showToast;
+        <!-- Overlay Tab 3: Orders -->
+        <div class="overlay-tab-pane" id="overlayUserPane-orders" style="display:none;">
+          <div class="dash-heading">
+            <div>
+              <div class="eyebrow">Your orders</div>
+              <h1>My orders.</h1>
+              <p>Riwayat lengkap pesanan dan status sewa papan akrilik.</p>
+            </div>
+            <div>
+              <a href="{% url 'catalog' %}" class="btn btn-small">+ Sewa Papan Baru</a>
+            </div>
+          </div>
+          <div class="dash-panel">
+            <div class="dash-panel-head">
+              <h3>Semua Pesanan</h3>
+              <a href="{% url 'track' %}" class="dash-action">Lacak pesanan →</a>
+            </div>
+            {% if user_orders %}
+              <div class="dash-table-wrap">
+                <table class="dash-table">
+                  <thead>
+                    <tr>
+                      <th>Order ID</th>
+                      <th>Customer</th>
+                      <th>Tanggal</th>
+                      <th>Total</th>
+                      <th>Status</th>
+                      <th>Tindakan</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for o in user_orders %}
+                      <tr>
+                        <td><strong>{{ o.order_code }}</strong></td>
+                        <td>{{ o.customer_name|default:user.username }}</td>
+                        <td>{{ o.created_at|date:"d M Y" }}</td>
+                        <td><strong>Rp{{ o.subtotal|intcomma_id }}</strong></td>
+                        <td>
+                          <span class="status {% if o.status == 'completed' %}green{% elif o.status == 'delivered' or o.status == 'ready' %}blue{% elif o.status == 'cancelled' %}rose{% endif %}">
+                            {{ o.get_status_display }}
+                          </span>
+                        </td>
+                        <td><a href="{% url 'order_detail' o.order_code %}" class="dash-action">Lihat Detail →</a></td>
+                      </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            {% else %}
+              <p style="padding:28px 0;color:var(--muted);text-align:center;">Belum ada riwayat pesanan.</p>
+            {% endif %}
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+  {% endif %}
 
-// ── Update cart badge ──
-function updateCartBadge(count) {
-  const badge = document.getElementById('cartBadge');
-  if (!badge) return;
-  badge.textContent = count;
-  badge.style.display = count > 0 ? 'flex' : 'none';
-}
-window.updateCartBadge = updateCartBadge;
+  <!-- Toast Element -->
+  <div id="toast" class="toast"></div>
 
-// ── Close search on outside click ──
-document.addEventListener('click', e => {
-  if (!searchBar.contains(e.target) && e.target !== searchToggle) {
-    searchBar.classList.remove('active');
-  }
-});
+  <!-- Cart Undo Toast -->
+  <div id="cartUndoToast" class="cart-undo-toast">
+    <span id="cartUndoMsg">🌸 Produk berhasil ditambahkan</span>
+    <button type="button" id="cartUndoBtn" class="cart-undo-toast__btn">Batalkan</button>
+  </div>
 
-// ── Close mobile menu on outside click ──
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') {
-    hamburger.classList.remove('active');
-    mobileMenu.classList.remove('active');
-    document.body.style.overflow = '';
-    searchBar.classList.remove('active');
-    if (userDropdown) userDropdown.classList.remove('active');
-  }
-});
-</script>
+  <!-- Modal Peringatan Kustomisasi Sebelum Checkout -->
+  <div class="overlay" id="customizationPromptModal">
+    <div class="modal prompt-modal-card">
+      <button class="modal-close" data-close="customizationPromptModal">×</button>
+      <div style="font-size:32px;margin-bottom:8px;">🎨</div>
+      <div class="eyebrow" style="color:var(--brown);">Langkah Penting</div>
+      <h2 class="serif" style="font-size:24px;margin:6px 0 10px;color:var(--ink);">{% if web_settings.customization_mode_active %}Kustomisasi Papan Anda{% else %}Lengkapi Teks &amp; Ucapan Papan{% endif %}</h2>
+      <p class="modal-intro" style="font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:22px;">
+        Papan akrilik di keranjang Anda belum dilengkapi nama atau ucapan khusus. Agar pesanan Anda dapat langsung kami proses sesuai momen spesialmu, silakan lengkapi tulisannya terlebih dahulu!
+      </p>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <button type="button" class="btn" id="promptCustomizeNowBtn" style="width:100%;justify-content:center;">
+          {% if web_settings.customization_mode_active %}✨ Kustomisasi Sekarang{% else %}✍️ Isi Teks &amp; Ucapan Sekarang{% endif %}
+        </button>
+        <button type="button" class="btn-outline" id="promptSkipCustomizeBtn" style="width:100%;justify-content:center;font-size:10px;">
+          Lanjut Checkout (Isi di Catatan Pesanan) →
+        </button>
+      </div>
+    </div>
+  </div>
 
-{% block scripts %}{% endblock %}
+  <!-- Midtrans Snap Sandbox JS -->
+  <script src="https://app.sandbox.midtrans.com/snap/snap.js" data-client-key="{{ MIDTRANS_CLIENT_KEY }}"></script>
+
+  <!-- Core App Logic -->
+  <script src="{% static 'js/dys_core.js' %}"></script>
+  <script>
+    window.switchOverlayUserTab = function(page) {
+      document.querySelectorAll('#overlayUserDashNav button[data-overlaypage]').forEach(function(b) {
+        b.classList.toggle('active', b.dataset.overlaypage === page);
+      });
+      document.querySelectorAll('.overlay-tab-pane').forEach(function(p) {
+        p.style.display = p.id === 'overlayUserPane-' + page ? 'block' : 'none';
+      });
+    };
+    document.querySelectorAll('#overlayUserDashNav button[data-overlaypage]').forEach(function(b) {
+      b.addEventListener('click', function() {
+        window.switchOverlayUserTab(b.dataset.overlaypage);
+      });
+    });
+
+    var overlayProfileForm = document.getElementById('overlayProfileForm');
+    if (overlayProfileForm) {
+      overlayProfileForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        var btn = document.getElementById('btnSaveOverlayProfile');
+        var msg = document.getElementById('overlayProfileSaveMsg');
+        var orig = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'Menyimpan...';
+
+        fetch('{% url "profile_update" %}', {
+          method: 'POST',
+          headers: { 'X-Requested-With': 'XMLHttpRequest' },
+          body: new FormData(this)
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(d) {
+          btn.disabled = false;
+          btn.textContent = orig;
+          if (d.success) {
+            if (msg) {
+              msg.style.display = 'inline';
+              setTimeout(function() { msg.style.display = 'none'; }, 3500);
+            }
+            if (window.toast) window.toast('✓ Profil berhasil diperbarui di database!');
+            var el = document.getElementById('overlayUserDashName');
+            if (el && d.nama) el.textContent = 'Hello, ' + d.nama;
+          } else {
+            alert(d.message || 'Gagal memperbarui profil.');
+          }
+        })
+        .catch(function() {
+          btn.disabled = false;
+          btn.textContent = orig;
+          overlayProfileForm.submit();
+        });
+      });
+    }
+  </script>
+
+  {% block extra_js %}{% endblock %}
+  {% block scripts %}{% endblock %}
 </body>
 </html>

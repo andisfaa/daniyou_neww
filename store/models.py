@@ -24,13 +24,15 @@ class UserProfile(models.Model):
 
 @receiver(post_save, sender=User)
 def create_or_update_user_profile(sender, instance, created, **kwargs):
+    if kwargs.get('raw'):
+        return
     if created:
-        UserProfile.objects.create(user=instance)
+        UserProfile.objects.get_or_create(user=instance)
     else:
         if hasattr(instance, 'profile'):
             instance.profile.save()
         else:
-            UserProfile.objects.create(user=instance)
+            UserProfile.objects.get_or_create(user=instance)
 
 
 class Product(models.Model):
@@ -38,18 +40,24 @@ class Product(models.Model):
     SHAPE_CHOICES = [
         ('round', 'Bulat'),
         ('dome', 'Kubah'),
+        ('arch', 'Kubah (Arch)'),
+        ('rect', 'Persegi'),
         ('box', 'Flowerbox'),
-        ('large', 'Besar'),
+        ('flowerbox', 'Flowerbox'),
+        ('large', 'Besar / Persegi'),
     ]
+    DEFAULT_BOARD_TYPES = ['Bulat', 'Kubah', 'Persegi', 'Flowerbox']
 
     id_slug = models.SlugField(unique=True, max_length=50)
     name = models.CharField(max_length=100)
     category = models.CharField(max_length=100)
     size = models.CharField(max_length=50)
     price = models.IntegerField()
-    shape = models.CharField(max_length=20, choices=SHAPE_CHOICES)
+    shape = models.CharField(max_length=50, choices=SHAPE_CHOICES)
     description = models.TextField()
     features = models.JSONField(default=list)
+    board_types = models.JSONField(default=list, blank=True, verbose_name="Daftar Jenis Papan Tersedia")
+    allow_text_preview = models.BooleanField(default=True, verbose_name="Mode Edit / Preview Tulisan di Gambar")
     gradient = models.CharField(max_length=200)
     image = models.ImageField(upload_to='products/', blank=True, null=True, verbose_name="Foto Utama Produk")
     available = models.BooleanField(default=True)
@@ -63,6 +71,17 @@ class Product(models.Model):
 
     def __str__(self):
         return self.name
+
+    def save(self, *args, **kwargs):
+        if self.stock is None or self.stock <= 0:
+            self.stock = 0
+            self.available = False
+        super().save(*args, **kwargs)
+
+    def get_board_types(self):
+        if self.board_types and isinstance(self.board_types, list) and len(self.board_types) > 0:
+            return self.board_types
+        return list(self.DEFAULT_BOARD_TYPES)
 
     def get_image_url(self):
         """Return URL gambar utama - handle full Cloudinary URL atau path relatif."""
@@ -78,20 +97,17 @@ class Product(models.Model):
 
     def get_images(self):
         imgs = []
+        seen = set()
         if self.image:
-            imgs.append(self.get_image_url())
+            u = self.get_image_url()
+            if u and u not in seen:
+                imgs.append(u)
+                seen.add(u)
         for pi in self.images.all():
-            if pi.image:
-                val = str(pi.image)
-                if val.startswith(('http://', 'https://')):
-                    imgs.append(val)
-                else:
-                    try:
-                        imgs.append(pi.image.url)
-                    except Exception:
-                        imgs.append(val)
-            elif pi.path:
-                imgs.append(pi.path)
+            u = pi.get_url()
+            if u and u not in seen:
+                imgs.append(u)
+                seen.add(u)
         return imgs
 
 
@@ -108,6 +124,17 @@ class ProductImage(models.Model):
 
     def __str__(self):
         return f"{self.product.name} - img {self.order}"
+
+    def get_url(self):
+        if self.image:
+            val = str(self.image)
+            if val.startswith(('http://', 'https://')):
+                return val
+            try:
+                return self.image.url
+            except Exception:
+                return val
+        return self.path or ''
 
 
 class ProductVariant(models.Model):
@@ -167,6 +194,7 @@ class Order(models.Model):
     payment_type = models.CharField(max_length=50, blank=True, null=True, verbose_name="Tipe Pembayaran Midtrans")
     admin_notes = models.TextField(blank=True, verbose_name="Catatan Admin")
     wa_message = models.TextField(blank=True, verbose_name="Draft Pesan WhatsApp")
+    stock_deducted = models.BooleanField(default=False, verbose_name="Stok Sudah Dikurangi")
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Waktu Pemesanan")
     updated_at = models.DateTimeField(auto_now=True, verbose_name="Terakhir Diperbarui")
 
@@ -178,6 +206,59 @@ class Order(models.Model):
 
     def __str__(self):
         return f"{self.order_code} - {self.customer_name} ({self.get_status_display()})"
+
+    @property
+    def total_amount(self):
+        """Kembalikan subtotal/total pesanan untuk format tampilan mata uang."""
+        return self.subtotal or 0
+
+    def deduct_stock(self):
+        """Kurangi stok produk sesuai OrderItem secara atomik (hanya sekali per order)."""
+        from django.db import transaction
+        with transaction.atomic():
+            locked_order = Order.objects.select_for_update().get(pk=self.pk)
+            if locked_order.stock_deducted:
+                return False
+            for item in locked_order.items.select_related('product').all():
+                prod = item.product
+                if not prod and item.product_name:
+                    prod = Product.objects.filter(name=item.product_name).first()
+                if prod:
+                    locked_prod = Product.objects.select_for_update().get(pk=prod.pk)
+                    qty = max(1, int(item.qty or 1))
+                    locked_prod.stock = max(0, (locked_prod.stock or 0) - qty)
+                    if locked_prod.stock <= 0:
+                        locked_prod.stock = 0
+                        locked_prod.available = False
+                    locked_prod.save()
+            locked_order.stock_deducted = True
+            locked_order.save(update_fields=['stock_deducted'])
+            self.stock_deducted = True
+        return True
+
+    def restore_stock(self):
+        """Kembalikan stok produk jika pesanan dibatalkan/gagal/kadaluarsa."""
+        from django.db import transaction
+        with transaction.atomic():
+            locked_order = Order.objects.select_for_update().get(pk=self.pk)
+            if not locked_order.stock_deducted:
+                return False
+            for item in locked_order.items.select_related('product').all():
+                prod = item.product
+                if not prod and item.product_name:
+                    prod = Product.objects.filter(name=item.product_name).first()
+                if prod:
+                    locked_prod = Product.objects.select_for_update().get(pk=prod.pk)
+                    qty = max(1, int(item.qty or 1))
+                    was_zero = (locked_prod.stock or 0) <= 0
+                    locked_prod.stock = (locked_prod.stock or 0) + qty
+                    if was_zero and locked_prod.stock > 0:
+                        locked_prod.available = True
+                    locked_prod.save()
+            locked_order.stock_deducted = False
+            locked_order.save(update_fields=['stock_deducted'])
+            self.stock_deducted = False
+        return True
 
 
 class OrderItem(models.Model):
@@ -430,13 +511,26 @@ class WebSetting(models.Model):
     )
     announcement_link = models.CharField(max_length=200, blank=True, default="/catalog/", verbose_name="Link Pengumuman (Opsional)")
 
+    # Mode Kustomisasi Interaktif
+    customization_mode_active = models.BooleanField(
+        default=True,
+        verbose_name="Mode Kustomisasi Mandiri Aktif (Live Preview)",
+        help_text="Jika Dicentang (Aktif): Kostumer dapat mencoba mode kustomisasi mandiri dengan live preview teks langsung di atas papan. Jika Tidak Dicentang (Nonaktif): Pilihan di katalog & detail hanya sebagai contoh referensi, teks tetap diisi oleh pelanggan dan nantinya akan ditata/dikustomisasi secara manual oleh Admin Daniyou."
+    )
+
     # Tema & Warna
     primary_color = models.CharField(max_length=30, default="#715330", verbose_name="Warna Utama (Primary Brown)")
     primary_hover = models.CharField(max_length=30, default="#543c22", verbose_name="Warna Utama Hover")
     accent_color = models.CharField(max_length=30, default="#FAF7F2", verbose_name="Warna Latar (Cream)")
+    extra_settings = models.JSONField(default=dict, blank=True, verbose_name="Pengaturan Tambahan (JSON)")
 
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Waktu Dibuat")
     updated_at = models.DateTimeField(auto_now=True, verbose_name="Waktu Diperbarui")
+
+    def get_setting(self, key, default=None):
+        if not self.extra_settings or not isinstance(self.extra_settings, dict):
+            return default
+        return self.extra_settings.get(key, default)
 
     class Meta:
         db_table = 'store_web_setting'
